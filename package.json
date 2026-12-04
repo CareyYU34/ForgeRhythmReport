@@ -1,0 +1,11 @@
+{
+  "name": "forge-rhythm-report",
+  "private": true,
+  "description": "ForgeRhythm 打擊紀錄：收 App 上傳的節奏循環打擊資料，提供報表頁",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

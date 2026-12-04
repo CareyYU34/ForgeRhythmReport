@@ -1,0 +1,5 @@
+# 打擊紀錄與截圖（有人臉）只留在這台電腦，不進版控
+data/
+
+# 本機設定
+.claude/settings.local.json

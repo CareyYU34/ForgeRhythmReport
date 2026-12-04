@@ -89,9 +89,13 @@ tbody tr.sub td:first-child { padding-left: 14px; }
 .example { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--line); background: var(--band-a); border-radius: 4px; font-size: 12px; color: var(--fg2); line-height: 1.7; }
 .example b { color: var(--fg); }
 .snaps { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
-.snaps a { display: grid; gap: 4px; text-decoration: none; color: var(--fg2); font-size: 12px; flex: none; }
+.snaps .snap { display: grid; gap: 4px; padding: 0; border: none; background: none; color: var(--fg2); font-size: 12px; flex: none; text-align: left; cursor: zoom-in; }
 .snaps img { width: 240px; border-radius: 6px; display: block; background: var(--band-a); border: 1px solid var(--line); }
-.snaps a:hover img { border-color: var(--accent); }
+.snaps .snap:hover img { border-color: var(--accent); }
+#lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .8); display: grid; place-items: center; cursor: zoom-out; }
+#lightbox figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+#lightbox img { max-width: 92vw; max-height: 84vh; border-radius: 8px; }
+#lightbox figcaption { color: #ddd; font-size: 13px; }
 .th-sub { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
 .segName { cursor: help; border-bottom: 1px dotted var(--muted); }
 .bar-row { display: grid; grid-template-columns: 96px minmax(80px, 1fr) 56px 64px 72px; gap: 8px; align-items: center; font-size: 13px; }
@@ -246,7 +250,8 @@ function buildLogs(lines) {
     if (ln.event === "log_start") L.start = ln.time || null;
     else if (ln.event === "hits" && Array.isArray(ln.hits)) { if (ln.confirmed) L.confirmed = true; L.hits.push(...ln.hits); }
     else if (ln.event === "log_end") { L.endReason = ln.reason || "—"; L.dur = ln.dur ?? null; }
-    else if (ln.event === "snapshot" && ln.file) L.snaps.push({ tag: ln.tag, t: ln.t ?? 0, file: ln.file });
+    // 截圖：本機報表伺服器存成檔案（file）；學校伺服器的 data.jsonl 直接內嵌整張圖（image）
+    else if (ln.event === "snapshot" && (ln.file || ln.image)) L.snaps.push({ tag: ln.tag, t: ln.t ?? 0, file: ln.file, image: ln.image });
   }
   const logs = [...map.values()].filter((L) => L.hits.length);
   for (const L of logs) {
@@ -567,9 +572,24 @@ function fmtTime(iso) { if (!iso) return "—"; const d = new Date(iso); return 
 /** 單筆 log 的截圖要不要顯示（預設不顯示，按按鈕才出現；切換 log 時保留） */
 let showSnaps = false;
 /** 截圖那一排（按了才產生 img，沒按不會去載圖） */
-const snapStrip = (L) => L.snaps.map((sn) => `<a href="${snapUrl(sn)}" target="_blank" rel="noopener"><img src="${snapUrl(sn)}" alt="${esc(snapLabel(sn))}"><span>${esc(snapLabel(sn))}</span></a>`).join("");
+const snapStrip = (L) => L.snaps.map((sn, i) => `<button type="button" class="snap" data-i="${i}" title="點一下放大"><img src="${snapUrl(sn)}" alt="${esc(snapLabel(sn))}"><span>${esc(snapLabel(sn))}</span></button>`).join("");
+/** 照片放大（頁面內一層，不開新分頁：內嵌的 data: 圖 Chrome 不讓直接開） */
+function openLightbox(sn) {
+  let box = $("lightbox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "lightbox";
+    box.innerHTML = `<figure><img alt=""><figcaption></figcaption></figure>`;
+    box.onclick = () => (box.hidden = true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") box.hidden = true; });
+    document.body.appendChild(box);
+  }
+  box.querySelector("img").src = snapUrl(sn);
+  box.querySelector("figcaption").textContent = snapLabel(sn) + "（點任意處或按 Esc 關閉）";
+  box.hidden = false;
+}
 const SNAP_TAG = { first: "第一擊", reset: "歸零後", end: "結束" };
-const snapUrl = (sn) => "/snapshots/" + encodeURIComponent(sn.file);
+const snapUrl = (sn) => (sn.image && /^data:image\/jpeg;base64,/.test(sn.image) ? sn.image : "/snapshots/" + encodeURIComponent(sn.file));
 const snapLabel = (sn) => `${SNAP_TAG[sn.tag] || sn.tag}・第 ${Math.round(sn.t / 1000)} 秒`;
 const REASON = { player_select: "重新選人", page_unload: "關頁／重整", camera_off: "關鏡頭", "—": "未結束" };
 function renderLogList() {
@@ -945,6 +965,7 @@ function renderDetail() {
   bindTips(el);
   $("showDots").addEventListener("change", (e) => { showDots = e.target.checked; $("scoreWrap").classList.toggle("dotsOff", !showDots); });
   bindScoreZoom(L, a);
+  if ($("snapStrip")) $("snapStrip").onclick = (e) => { const b = e.target.closest(".snap"); if (b) openLightbox(L.snaps[+b.dataset.i]); };
   if ($("btnSnaps")) $("btnSnaps").onclick = () => {
     showSnaps = !showSnaps;
     const strip = $("snapStrip");

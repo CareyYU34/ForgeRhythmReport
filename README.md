@@ -25,3 +25,12 @@ node server.js
 | GET | `/snapshots/<檔名>` | 截圖檔 |
 
 事件格式見報表頁最下方「資料格式」。
+
+## 看學校伺服器上的資料
+
+App 放在學校伺服器（例如 https://imuse.ncnu.edu.tw/ForgeRhythm/）時，會自動改送到同網站的 `/forge-api/data`，截圖直接內嵌在 `data.jsonl` 裡（每張約 27KB）。
+
+1. 用 FileZilla 下載 `/home/hychen/forge-api/data.jsonl`
+2. 二選一：
+   - 開報表頁（`node server.js` 或直接開 `index.html`），按「載入檔案」選它
+   - 或放到這裡的 `data/data.jsonl`（先備份本機的），再 `node server.js`

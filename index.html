@@ -146,8 +146,8 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
       <h1>ForgeRhythm 打擊紀錄</h1>
     </div>
     <div class="source">
-      <button id="btnServer" type="button">從伺服器重新讀取</button>
-      <a class="filebtn" id="btnDownload" href="/api/data?download" download="data.jsonl">下載 data.jsonl</a>
+      <button id="btnServer" type="button" hidden>從伺服器重新讀取</button>
+      <a class="filebtn" id="btnDownload" href="/api/data?download" download="data.jsonl" hidden>下載 data.jsonl</a>
       <label class="filebtn" for="fileIn">載入檔案<input type="file" id="fileIn" accept=".jsonl,.json,.txt"></label>
     </div>
   </header>
@@ -1017,15 +1017,23 @@ function showEmpty() {
   LINES = []; LOGS = []; selected = null;
   renderAll();
 }
+/**
+ * 有報表伺服器（node server.js）才從 /api/data 讀；直接開檔案、GitHub Pages 等靜態網址沒有，
+ * 就只用「載入檔案」。「從伺服器重新讀取」「下載 data.jsonl」只在讀得到時才顯示。
+ */
 const fromServer = location.protocol.startsWith("http");
 async function loadServer() {
-  if (!fromServer) { $("btnServer").hidden = true; $("btnDownload").hidden = true; showEmpty(); return; }
+  const setServerButtons = (on) => { $("btnServer").hidden = !on; $("btnDownload").hidden = !on; };
+  if (!fromServer) { setServerButtons(false); showEmpty(); return; }
   try {
     const res = await fetch("/api/data", { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    // 靜態網站的 404 頁也可能回 200 的 HTML → 要確認回來的是 data.jsonl
+    if (!res.ok || !/ndjson/.test(res.headers.get("content-type") || "")) throw new Error("沒有報表伺服器");
+    setServerButtons(true);
     const { lines } = parseJsonl(await res.text());
     if (!useLines(lines)) { showEmpty(); return; }
   } catch (err) {
+    setServerButtons(false);
     showEmpty();
   }
 }

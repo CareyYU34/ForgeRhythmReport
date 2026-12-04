@@ -2,6 +2,12 @@
 
 收 ForgeRhythm App（Mediapipe 專案）節奏循環模式上傳的每一擊，並提供報表頁。
 
+## 線上版（GitHub Pages）
+
+https://careyyu34.github.io/ForgeRhythmReport/
+
+只有報表頁，沒有伺服器：按「載入檔案」選 `data.jsonl`，資料只在瀏覽器裡讀，不會上傳。
+
 ## 本地執行
 
 ```

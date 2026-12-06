@@ -54,6 +54,8 @@ button, .filebtn { font: inherit; border: 1px solid var(--line); background: var
 button:hover, .filebtn:hover { border-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .filebtn input { display: none; }
+#srcMsg { color: var(--muted); font-size: 13px; }
+#srcMsg.err { color: var(--fg2); }
 .controls { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
 .controls label { display: flex; align-items: center; gap: 8px; color: var(--fg2); }
 .controls input[type=range] { width: 160px; accent-color: var(--accent); }
@@ -146,9 +148,11 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
       <h1>ForgeRhythm 打擊紀錄</h1>
     </div>
     <div class="source">
+      <span id="srcMsg" role="status"></span>
+      <button id="btnSchool" type="button">讀取學校資料</button>
       <button id="btnServer" type="button" hidden>從伺服器重新讀取</button>
       <a class="filebtn" id="btnDownload" href="/api/data?download" download="data.jsonl" hidden>下載 data.jsonl</a>
-      <label class="filebtn" for="fileIn">載入檔案<input type="file" id="fileIn" accept=".jsonl,.json,.txt"></label>
+      <label class="filebtn" for="fileIn">載入檔案<input type="file" id="fileIn" accept=".jsonl,.json,.txt" multiple></label>
     </div>
   </header>
 
@@ -1024,26 +1028,98 @@ function showEmpty() {
 const fromServer = location.protocol.startsWith("http");
 async function loadServer() {
   const setServerButtons = (on) => { $("btnServer").hidden = !on; $("btnDownload").hidden = !on; };
-  if (!fromServer) { setServerButtons(false); showEmpty(); return; }
+  if (!fromServer) { setServerButtons(false); clearBase(); return; }
   try {
     const res = await fetch("/api/data", { cache: "no-store" });
     // 靜態網站的 404 頁也可能回 200 的 HTML → 要確認回來的是 data.jsonl
     if (!res.ok || !/ndjson/.test(res.headers.get("content-type") || "")) throw new Error("沒有報表伺服器");
     setServerButtons(true);
     const { lines } = parseJsonl(await res.text());
-    if (!useLines(lines)) { showEmpty(); return; }
+    if (!setBase("本機伺服器", lines)) clearBase();
   } catch (err) {
     setServerButtons(false);
-    showEmpty();
+    clearBase();
   }
 }
+/**
+ * 資料 = 自動讀到的（學校或本機報表伺服器，BASE）＋ 手動載入的檔案（EXTRA，例如 GitHub Pages 版 App 匯出的）。
+ * 載入檔案是「加上去」，不取代學校資料；同一行重複載入只算一次。
+ */
+let BASE_LINES = [], BASE_NAME = "";
+const EXTRA = { lines: [], keys: new Set(), names: [] };
+function useAll() {
+  const ok = useLines([...BASE_LINES, ...EXTRA.lines]);
+  const parts = [];
+  if (BASE_NAME) parts.push(BASE_NAME);
+  if (EXTRA.names.length) parts.push("檔案 " + EXTRA.names.join("、"));
+  if (ok) srcMsg(parts.join(" ＋ ") + "：" + LOGS.length + " 筆 log");
+  return ok;
+}
+function setBase(name, lines) { BASE_NAME = name; BASE_LINES = lines; return useAll(); }
+/** 沒有自動讀到的資料：只剩載入的檔案（也沒有就清空畫面） */
+function clearBase() { BASE_NAME = ""; BASE_LINES = []; if (!useAll()) showEmpty(); }
 $("fileIn").addEventListener("change", async (e) => {
-  const f = e.target.files[0]; if (!f) return;
-  const { lines } = parseJsonl(await f.text());
-  useLines(lines); // 檔案裡沒有打擊資料 → 畫面不變
+  const files = [...e.target.files]; e.target.value = ""; // 同一個檔可以再選一次
+  let added = 0;
+  for (const f of files) {
+    const { lines } = parseJsonl(await f.text());
+    if (!buildLogs(lines).length) { srcMsg(f.name + " 裡沒有打擊紀錄（讀到 " + lines.length + " 行）", true); continue; }
+    for (const ln of lines) {
+      const k = JSON.stringify(ln);
+      if (EXTRA.keys.has(k)) continue;
+      EXTRA.keys.add(k); EXTRA.lines.push(ln); added++;
+    }
+    if (!EXTRA.names.includes(f.name)) EXTRA.names.push(f.name);
+  }
+  if (added || EXTRA.names.length) useAll();
 });
 $("btnServer").addEventListener("click", loadServer);
-loadServer();
+
+/**
+ * 學校伺服器的資料（App 開在 imuse 時送到 /forge-api/data）。
+ * 讀取要帶密鑰（?key=）：密鑰不寫在程式裡（repo 是公開的，data.jsonl 有人臉截圖），
+ * 第一次用「#key=密鑰」開網址或按按鈕輸入，只存在這台瀏覽器（localStorage）。
+ * ⚠ 從 imuse 以外的網址（GitHub Pages）讀，要學校後端開放跨網域（CORS），否則瀏覽器擋下。
+ */
+const SCHOOL_URL = "https://imuse.ncnu.edu.tw/forge-api/data";
+const KEY_STORE = "forgeSchoolKey";
+function srcMsg(text, err = false) { const el = $("srcMsg"); el.textContent = text; el.classList.toggle("err", err); }
+function takeKeyFromHash() {
+  const m = location.hash.match(/(?:^#|&)key=([^&]+)/);
+  if (!m) return;
+  localStorage.setItem(KEY_STORE, decodeURIComponent(m[1]));
+  history.replaceState(null, "", location.pathname + location.search); // 密鑰不留在網址列
+}
+async function loadSchool({ ask = false } = {}) {
+  let key = localStorage.getItem(KEY_STORE);
+  if (!key && ask) {
+    key = (prompt("學校資料的讀取密鑰（只存在這台電腦的瀏覽器）") || "").trim();
+    if (key) localStorage.setItem(KEY_STORE, key);
+  }
+  if (!key) return false;
+  srcMsg("讀取學校資料中…");
+  let res;
+  try {
+    res = await fetch(SCHOOL_URL + "?key=" + encodeURIComponent(key), { cache: "no-store" });
+  } catch {
+    srcMsg("讀不到學校資料（連不上，或學校伺服器沒開放這個網址跨網域讀取）", true);
+    return false;
+  }
+  if (res.status === 401 || res.status === 403) {
+    localStorage.removeItem(KEY_STORE);
+    srcMsg("密鑰不對，已清除；再按一次「讀取學校資料」重新輸入", true);
+    return false;
+  }
+  if (!res.ok) { srcMsg("學校資料讀取失敗（HTTP " + res.status + "）", true); return false; }
+  const { lines } = parseJsonl(await res.text());
+  if (!setBase("學校資料（" + new Date().toLocaleTimeString() + " 讀取）", lines)) { srcMsg("學校資料裡還沒有打擊紀錄"); return false; }
+  return true;
+}
+$("btnSchool").addEventListener("click", () => loadSchool({ ask: true }));
+
+takeKeyFromHash();
+// 有報表伺服器（本機 node server.js）就讀它；沒有而且存過密鑰 → 自動讀學校資料
+loadServer().then(() => { if ($("btnServer").hidden) loadSchool(); });
 </script>
 
 </body>

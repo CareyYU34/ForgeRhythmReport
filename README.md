@@ -8,6 +8,29 @@ https://careyyu34.github.io/ForgeRhythmReport/
 
 只有報表頁，沒有伺服器：按「載入檔案」選 `data.jsonl`，資料只在瀏覽器裡讀，不會上傳。
 
+讀學校資料：第一次用 `https://careyyu34.github.io/ForgeRhythmReport/#key=<密鑰>` 開，或按「讀取學校資料」輸入密鑰。
+密鑰只存在那台電腦的瀏覽器，之後打開就自動讀。**密鑰不要寫進 repo**（repo 是公開的，資料裡有人臉截圖）。
+需要學校後端對 `https://careyyu34.github.io` 開放跨網域讀取（CORS），否則會顯示「讀不到學校資料」。
+
+App 開在哪裡、資料在哪裡：
+
+| App 開在 | 資料存在 | 報表怎麼讀 |
+|---|---|---|
+| 本機 localhost | 本機 `data/`（`node server.js`） | 開 http://localhost:8787 自動讀 |
+| 學校 imuse.ncnu.edu.tw | 學校 `data.jsonl` | 線上版自動讀（要密鑰） |
+| GitHub Pages（careyyu34.github.io/ForgeRhythm/） | 玩家那台電腦的瀏覽器 | App 設定面板「匯出打擊紀錄」→ 報表「載入檔案」 |
+
+「載入檔案」是加在自動讀到的資料上（可一次選多個），不會取代；同一個檔重複載入只算一次。
+
+## 防止密鑰、玩家資料進 repo
+
+repo 是公開的。`.githooks/` 會擋下含密鑰（`.git/forbidden-secrets` 裡的值、`key=…`、`X-Forge-Key`）或玩家資料（`data/`、`.jsonl`、截圖）的 commit。
+新 clone 的電腦要啟用一次，並自己建 `.git/forbidden-secrets`（一行一個密鑰，這個檔不會被 commit）：
+
+```
+git config core.hooksPath .githooks
+```
+
 ## 本地執行
 
 ```

@@ -30,7 +30,7 @@ const SNAP_TAGS = new Set(["first", "reset", "end"]);
 const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
 const SNAP_FILE = /^[A-Za-z0-9-]{1,64}_\d{1,9}_(first|reset|end)\.jpg$/;
 const MAX_BODY = 2 * 1024 * 1024; // 一次上傳上限
-const EVENTS = new Set(["table", "log_start", "hits", "log_end"]);
+const EVENTS = new Set(["table", "log_start", "hits", "log_end", "log_hide", "log_unhide"]);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(SNAP_DIR, { recursive: true });

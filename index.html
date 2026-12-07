@@ -108,6 +108,7 @@ tbody tr.sub td:first-child { padding-left: 14px; }
 .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg2); }
 .tag.ok { border-color: var(--good); color: var(--good); }
 .tag.no { border-color: var(--warn); color: var(--warn); }
+tr.hiddenLog td { opacity: .5; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--fg2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .h3row { display: flex; align-items: baseline; gap: 16px; }
@@ -190,7 +191,7 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 
   <div id="pLog" class="panel" hidden>
     <section class="card">
-      <div class="card-head"><h2>log 列表</h2><span class="hint">一筆 log = 一次選人（進入第一階段就結束上一筆、開新的一筆）。點一列查看。</span></div>
+      <div class="card-head"><h2>log 列表</h2><span class="hint">一筆 log = 一次選人（進入第一階段就結束上一筆、開新的一筆）。點一列查看。</span><label class="hint"><input type="checkbox" id="showHidden"> 顯示已刪除的 log</label></div>
       <div id="logList" class="scroll"></div>
     </section>
     <section class="card" id="logDetail"></section>
@@ -205,7 +206,9 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
   {"seq":12,"t":5230.4,"g":"rock8A","kind":"groove","step":3,"beats":0.5,"seg":true,"reset":false,"src":"L"}
 ]}
 {"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"dur":61234}
-{"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}</pre>
+{"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}
+{"session":"report-…","event":"log_hide","log":"…"}</pre>
+    <p class="hint"><span class="mono">log_hide</span>／<span class="mono">log_unhide</span>：報表頁按「刪除／還原這筆 log」時加上的標記（以最後一筆為準）。資料不會真的移除，只是報表不顯示、總覽不計入。</p>
     <p class="hint"><span class="mono">table</span>：每個頁面送一次 App 當下的譜表，報表用它畫譜。<span class="mono">log_start.reason</span>：<span class="mono">initial</span> 開鏡頭後第一次選人／<span class="mono">lost</span> 追丟重選／<span class="mono">pick</span> 按「選擇玩家」。<span class="mono">log_end.reason</span>：<span class="mono">player_select</span>／<span class="mono">camera_off</span>／<span class="mono">page_unload</span>。沒有打擊的 log 不送。<span class="mono">snapshot</span>：第一擊（<span class="mono">first</span>）、歸零後第一擊（<span class="mono">reset</span>）、log 結束（<span class="mono">end</span>）各拍一張，<span class="mono">t</span> = 相對 log 開始的毫秒，圖檔在伺服器的 <span class="mono">data/snapshots/</span>。</p>
     <p class="hint"><span class="mono">t</span>：相對 log 開始（第一擊 = 0）的毫秒。<span class="mono">g</span>／<span class="mono">step</span>：這一擊屬於哪段譜、第幾擊（0 起算，不含自動音）。<span class="mono">src</span>：L／R 手，LK／RK 膝蓋。<span class="mono">beats</span>：這一擊那一格的時值（拍，含後面的自動音與休止）。<span class="mono">seg</span>：換段第一擊。<span class="mono">reset</span>：停手歸零後的第一擊。<span class="mono">confirmed</span>：手速確認穩定後才為 true，之前的打擊在確認當下一次補送（標 false 的是確認前那一段）。</p>
   </details>
@@ -247,9 +250,12 @@ function unevenness(arr) {
 // ───────────── 讀 jsonl → logs ─────────────
 function buildLogs(lines) {
   const map = new Map();
+  /** 刪除標記：log_hide／log_unhide 依行的順序，最後一筆為準（見 setHidden） */
+  const hidden = new Map();
   const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, hits: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
   for (const ln of lines) {
     if (!ln || !ln.log) continue;
+    if (ln.event === "log_hide" || ln.event === "log_unhide") { hidden.set(ln.log, ln.event === "log_hide"); continue; }
     const L = get(ln.log, ln.session);
     if (ln.event === "log_start") L.start = ln.time || null;
     else if (ln.event === "hits" && Array.isArray(ln.hits)) { if (ln.confirmed) L.confirmed = true; L.hits.push(...ln.hits); }
@@ -259,6 +265,7 @@ function buildLogs(lines) {
   }
   const logs = [...map.values()].filter((L) => L.hits.length);
   for (const L of logs) {
+    L.hidden = !!hidden.get(L.id);
     const seen = new Set();
     L.hits = L.hits.filter((h) => !seen.has(h.seq) && seen.add(h.seq)).sort((a, b) => a.seq - b.seq);
     if (L.dur == null) L.dur = L.hits[L.hits.length - 1].t;
@@ -306,7 +313,8 @@ const pct = (x) => (x == null ? "—" : Math.round(x * 100) + "%");
 
 // ───────────── 狀態 ─────────────
 let LINES = [];
-let LOGS = [];
+let LOGS = []; // 沒被刪除的 log（總覽只算這些）
+let HIDDEN_LOGS = []; // 被刪除的 log（勾「顯示已刪除的 log」才列出，可還原）
 let selected = null;
 const $ = (id) => document.getElementById(id);
 const tolOf = () => +$("tol").value / 100;
@@ -596,15 +604,17 @@ const SNAP_TAG = { first: "第一擊", reset: "歸零後", end: "結束" };
 const snapUrl = (sn) => (sn.image && /^data:image\/jpeg;base64,/.test(sn.image) ? sn.image : "/snapshots/" + encodeURIComponent(sn.file));
 const snapLabel = (sn) => `${SNAP_TAG[sn.tag] || sn.tag}・第 ${Math.round(sn.t / 1000)} 秒`;
 const REASON = { player_select: "重新選人", page_unload: "關頁／重整", camera_off: "關鏡頭", "—": "未結束" };
+const listedLogs = () => ($("showHidden").checked ? [...LOGS, ...HIDDEN_LOGS].sort((a, b) => String(a.start).localeCompare(String(b.start))) : LOGS);
 function renderLogList() {
   const tol = tolOf();
-  if (!selected || !LOGS.find((L) => L.id === selected)) selected = (LOGS.find((L) => L.confirmed) || LOGS[0] || {}).id;
+  const list = listedLogs();
+  if (!selected || !list.find((L) => L.id === selected)) selected = (list.find((L) => L.confirmed) || list[0] || {}).id;
   $("logList").innerHTML = `<table><thead><tr><th class="r">截圖<div class="th-sub">張</div></th><th>開始<div class="th-sub">月/日 時:分</div></th><th>log<div class="th-sub">編號末 12 碼</div></th><th class="r">時長<div class="th-sub">秒</div></th><th class="r">打擊<div class="th-sub">擊</div></th><th>狀態</th><th class="r">重合度<div class="th-sub">%，確認後</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th>結束原因</th></tr></thead><tbody>
-    ${LOGS.map((L) => { const a = analyze(L, tol); const r = rate(a.pairs.filter((p) => !p.pre)); return `<tr class="click ${L.id === selected ? "sel" : ""}" data-id="${esc(L.id)}" tabindex="0">
+    ${list.map((L) => { const a = analyze(L, tol); const r = rate(a.pairs.filter((p) => !p.pre)); return `<tr class="click ${L.id === selected ? "sel" : ""}${L.hidden ? " hiddenLog" : ""}" data-id="${esc(L.id)}" tabindex="0">
       <td class="r num">${L.snaps.length || '<span class="hint">—</span>'}</td>
       <td class="num">${fmtTime(L.start)}</td><td class="mono" style="color:var(--fg2)">${esc(L.id.slice(-12))}</td>
       <td class="r num">${(L.dur / 1000).toFixed(0)}</td><td class="r num">${L.hits.length}</td>
-      <td>${L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'}</td>
+      <td>${L.hidden ? '<span class="tag">已刪除</span>' : L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'}</td>
       <td class="r num">${pct(r)}</td><td class="r num">${fmtSpeed(L)}</td><td>${esc(REASON[L.endReason] || L.endReason)}</td></tr>`; }).join("")}
     </tbody></table>`;
   $("logList").querySelectorAll("tr.click").forEach((tr) => {
@@ -916,7 +926,7 @@ function scoreSvg(L, a, z) {
   return s;
 }
 function renderDetail() {
-  const L = LOGS.find((x) => x.id === selected);
+  const L = listedLogs().find((x) => x.id === selected);
   const el = $("logDetail");
   if (!L) { el.innerHTML = `<p class="hint">沒有 log</p>`; return; }
   const tol = tolOf();
@@ -941,7 +951,7 @@ function renderDetail() {
   }).join("");
 
   el.innerHTML = `
-    <div class="card-head"><h2 class="mono">${esc(L.id)}</h2><span>${L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'}</span></div>
+    <div class="card-head"><h2 class="mono">${esc(L.id)}</h2><span>${L.hidden ? '<span class="tag">已刪除</span> ' : ""}${L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'} <button type="button" id="btnHide">${L.hidden ? "還原這筆 log" : "刪除這筆 log"}</button></span></div>
     ${L.snaps.length ? `<div><button type="button" id="btnSnaps">${showSnaps ? "隱藏截圖" : `顯示截圖（${L.snaps.length} 張）`}</button></div>
     <div class="snaps" id="snapStrip"${showSnaps ? "" : " hidden"}>${showSnaps ? snapStrip(L) : ""}</div>` : ""}
     <div class="kpis">
@@ -990,6 +1000,14 @@ function bindTips(root) {
 }
 
 // ───────────── 事件 ─────────────
+$("logDetail").addEventListener("click", (e) => {
+  if (e.target.id !== "btnHide") return;
+  const L = [...LOGS, ...HIDDEN_LOGS].find((x) => x.id === selected);
+  if (!L) return;
+  if (!L.hidden && !confirm("刪除這筆 log？\n\n不會真的從資料檔移除（截圖也還在），只是報表不再顯示、總覽不再計入。\n勾「顯示已刪除的 log」可以還原。")) return;
+  setHidden(L.id, !L.hidden);
+});
+$("showHidden").addEventListener("change", renderLogList);
 function renderAll() { $("tolV").textContent = $("tol").value; renderOverview(); if (!$("pLog").hidden) renderLogList(); }
 $("tol").addEventListener("input", renderAll);
 $("incUnconf").addEventListener("change", renderAll);
@@ -1011,14 +1029,15 @@ function useLines(lines) {
   applyTables(lines);
   const logs = buildLogs(lines);
   if (!logs.length) { applyTables(LINES); return false; }
-  LINES = lines; LOGS = logs; selected = null;
+  const keep = logs.some((L) => L.id === selected) ? selected : null; // 刪除／還原後還停在同一筆
+  LINES = lines; LOGS = logs.filter((L) => !L.hidden); HIDDEN_LOGS = logs.filter((L) => L.hidden); selected = keep;
   renderAll();
   return true;
 }
 /** 沒有資料可顯示（伺服器沒開、還沒有資料、用檔案開啟）：清空畫面 */
 function showEmpty() {
   applyTables([]);
-  LINES = []; LOGS = []; selected = null;
+  LINES = []; LOGS = []; HIDDEN_LOGS = []; selected = null;
   renderAll();
 }
 /**
@@ -1035,7 +1054,7 @@ async function loadServer() {
     if (!res.ok || !/ndjson/.test(res.headers.get("content-type") || "")) throw new Error("沒有報表伺服器");
     setServerButtons(true);
     const { lines } = parseJsonl(await res.text());
-    if (!setBase("本機伺服器", lines)) clearBase();
+    if (!setBase("本機伺服器", lines, "local")) clearBase();
   } catch (err) {
     setServerButtons(false);
     clearBase();
@@ -1046,18 +1065,57 @@ async function loadServer() {
  * 載入檔案是「加上去」，不取代學校資料；同一行重複載入只算一次。
  */
 let BASE_LINES = [], BASE_NAME = "";
+/** 自動讀到的資料來自哪裡："local"（本機報表伺服器）／"school"／""（沒有）；決定刪除標記送去哪 */
+let BASE_KIND = "";
 const EXTRA = { lines: [], keys: new Set(), names: [] };
 function useAll() {
-  const ok = useLines([...BASE_LINES, ...EXTRA.lines]);
+  const ok = useLines([...BASE_LINES, ...EXTRA.lines, ...localMarks()]);
   const parts = [];
   if (BASE_NAME) parts.push(BASE_NAME);
   if (EXTRA.names.length) parts.push("檔案 " + EXTRA.names.join("、"));
-  if (ok) srcMsg(parts.join(" ＋ ") + "：" + LOGS.length + " 筆 log");
+  if (ok) srcMsg(parts.join(" ＋ ") + "：" + LOGS.length + " 筆 log" + (HIDDEN_LOGS.length ? `（另有 ${HIDDEN_LOGS.length} 筆已刪除）` : ""));
   return ok;
 }
-function setBase(name, lines) { BASE_NAME = name; BASE_LINES = lines; return useAll(); }
+function setBase(name, lines, kind) { BASE_NAME = name; BASE_LINES = lines; BASE_KIND = kind; return useAll(); }
 /** 沒有自動讀到的資料：只剩載入的檔案（也沒有就清空畫面） */
-function clearBase() { BASE_NAME = ""; BASE_LINES = []; if (!useAll()) showEmpty(); }
+function clearBase() { BASE_NAME = ""; BASE_LINES = []; BASE_KIND = ""; if (!useAll()) showEmpty(); }
+
+/**
+ * 刪除 log ＝ 在資料後面加一行標記，不真的移除資料（伺服器只能附加，不能改寫）：
+ *   {"session":"report-…","event":"log_hide"|"log_unhide","log":"…"}
+ * buildLogs 依行的順序取最後一筆，所以可以還原。標記送到這筆 log 所在的地方：
+ *   學校資料 → POST 學校網址（一個請求一個 JSON，跟 App 一樣）
+ *   本機報表伺服器 → POST /api/ingest
+ *   只在載入的檔案裡 → 存這台瀏覽器（localStorage），換電腦就看不到
+ * ⚠ 真的要移除（例如人臉截圖）還是要用 FileZilla 改 data.jsonl，或請後端加刪除端點。
+ */
+const REPORT_SESSION = "report-" + (crypto.randomUUID?.() ?? Date.now().toString(36));
+const MARK_STORE = "forgeLogMarks";
+function localMarks() { try { return JSON.parse(localStorage.getItem(MARK_STORE) || "[]"); } catch { return []; } }
+async function setHidden(id, hide) {
+  const mark = { session: REPORT_SESSION, event: hide ? "log_hide" : "log_unhide", log: id };
+  const inBase = BASE_LINES.some((ln) => ln && ln.log === id);
+  const where = inBase ? BASE_KIND : "browser";
+  try {
+    if (where === "school") {
+      const res = await fetch(SCHOOL_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mark) });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+    } else if (where === "local") {
+      const res = await fetch("/api/ingest", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(mark) + "\n" });
+      const r = res.ok ? await res.json() : null;
+      if (!r || r.accepted !== 1) throw new Error(r ? r.errors.join("；") : "HTTP " + res.status);
+    } else {
+      localStorage.setItem(MARK_STORE, JSON.stringify([...localMarks(), mark]));
+    }
+  } catch (err) {
+    srcMsg((hide ? "刪除" : "還原") + "失敗（" + err.message + "），沒有改變", true);
+    return;
+  }
+  // 送出成功：本機這份也加上標記（不必重新讀整份資料）
+  if (where === "school" || where === "local") BASE_LINES = [...BASE_LINES, { ...mark, time: new Date().toISOString() }];
+  useAll();
+  srcMsg(`已${hide ? "刪除" : "還原"} log …${id.slice(-12)}` + (where === "browser" ? "（只記在這台瀏覽器）" : where === "school" ? "（已記到學校資料）" : "（已記到本機資料）"));
+}
 $("fileIn").addEventListener("change", async (e) => {
   const files = [...e.target.files]; e.target.value = ""; // 同一個檔可以再選一次
   let added = 0;
@@ -1112,7 +1170,7 @@ async function loadSchool({ ask = false } = {}) {
   }
   if (!res.ok) { srcMsg("學校資料讀取失敗（HTTP " + res.status + "）", true); return false; }
   const { lines } = parseJsonl(await res.text());
-  if (!setBase("學校資料（" + new Date().toLocaleTimeString() + " 讀取）", lines)) { srcMsg("學校資料裡還沒有打擊紀錄"); return false; }
+  if (!setBase("學校資料（" + new Date().toLocaleTimeString() + " 讀取）", lines, "school")) { srcMsg("學校資料裡還沒有打擊紀錄"); return false; }
   return true;
 }
 $("btnSchool").addEventListener("click", () => loadSchool({ ask: true }));

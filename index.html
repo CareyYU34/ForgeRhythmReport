@@ -581,6 +581,8 @@ function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(raw)); const f = 
 
 // ───────────── 單筆 log ─────────────
 function fmtTime(iso) { if (!iso) return "—"; const d = new Date(iso); return isNaN(d) ? "—" : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }
+/** 截圖功能開關：暫時關閉（待調整）。false = 列表不顯示「截圖」欄、單筆 log 不顯示截圖按鈕；資料照讀，改回 true 即恢復 */
+const SNAPS_ENABLED = false;
 /** 單筆 log 的截圖要不要顯示（預設不顯示，按按鈕才出現；切換 log 時保留） */
 let showSnaps = false;
 /** 截圖那一排（按了才產生 img，沒按不會去載圖） */
@@ -609,9 +611,9 @@ function renderLogList() {
   const tol = tolOf();
   const list = listedLogs();
   if (!selected || !list.find((L) => L.id === selected)) selected = (list.find((L) => L.confirmed) || list[0] || {}).id;
-  $("logList").innerHTML = `<table><thead><tr><th class="r">截圖<div class="th-sub">張</div></th><th>開始<div class="th-sub">月/日 時:分</div></th><th>log<div class="th-sub">編號末 12 碼</div></th><th class="r">時長<div class="th-sub">秒</div></th><th class="r">打擊<div class="th-sub">擊</div></th><th>狀態</th><th class="r">重合度<div class="th-sub">%，確認後</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th>結束原因</th></tr></thead><tbody>
+  $("logList").innerHTML = `<table><thead><tr>${SNAPS_ENABLED ? '<th class="r">截圖<div class="th-sub">張</div></th>' : ""}<th>開始<div class="th-sub">月/日 時:分</div></th><th>log<div class="th-sub">編號末 12 碼</div></th><th class="r">時長<div class="th-sub">秒</div></th><th class="r">打擊<div class="th-sub">擊</div></th><th>狀態</th><th class="r">重合度<div class="th-sub">%，確認後</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th>結束原因</th></tr></thead><tbody>
     ${list.map((L) => { const a = analyze(L, tol); const r = rate(a.pairs.filter((p) => !p.pre)); return `<tr class="click ${L.id === selected ? "sel" : ""}${L.hidden ? " hiddenLog" : ""}" data-id="${esc(L.id)}" tabindex="0">
-      <td class="r num">${L.snaps.length || '<span class="hint">—</span>'}</td>
+      ${SNAPS_ENABLED ? `<td class="r num">${L.snaps.length || '<span class="hint">—</span>'}</td>` : ""}
       <td class="num">${fmtTime(L.start)}</td><td class="mono" style="color:var(--fg2)">${esc(L.id.slice(-12))}</td>
       <td class="r num">${(L.dur / 1000).toFixed(0)}</td><td class="r num">${L.hits.length}</td>
       <td>${L.hidden ? '<span class="tag">已刪除</span>' : L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'}</td>
@@ -952,7 +954,7 @@ function renderDetail() {
 
   el.innerHTML = `
     <div class="card-head"><h2 class="mono">${esc(L.id)}</h2><span>${L.hidden ? '<span class="tag">已刪除</span> ' : ""}${L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'} <button type="button" id="btnHide">${L.hidden ? "還原這筆 log" : "刪除這筆 log"}</button></span></div>
-    ${L.snaps.length ? `<div><button type="button" id="btnSnaps">${showSnaps ? "隱藏截圖" : `顯示截圖（${L.snaps.length} 張）`}</button></div>
+    ${SNAPS_ENABLED && L.snaps.length ? `<div><button type="button" id="btnSnaps">${showSnaps ? "隱藏截圖" : `顯示截圖（${L.snaps.length} 張）`}</button></div>
     <div class="snaps" id="snapStrip"${showSnaps ? "" : " hidden"}>${showSnaps ? snapStrip(L) : ""}</div>` : ""}
     <div class="kpis">
       <div class="kpi"><div class="k">重合度（確認後）</div><div class="v">${pct(rate(P.filter((p) => !p.pre)))}</div><div class="n">可比對的打擊 ${valid.filter((p) => !p.pre).length}</div></div>

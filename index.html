@@ -216,11 +216,14 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 {"session":"…","event":"adapt","log":"…","adapts":[
   {"t":8123.5,"source":"adaptiveMonitor","level":"log","text":"front_left 估計更新: …","thr":{"prof":"default","vis":0.75,"hand":{"L":{"base":0.15,"line":0.2,"spHit":0.86},"R":{…}},"knee":{"L":{"dropHit":0.14,…},"R":{…}}}}
 ]}
-{"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"strikes":130,"dur":61234}
+{"session":"…","event":"frames","log":"…","cols":["t","pfL","pfR","spL","spR","pkL","pkR","lnL","lnR","aL","aR","hL","hR","dyL","dyR","khL","khR","sc"],
+ "rows":[[-120,0.81,0.4,1.5,0.5,1.5,0.5,0.23,0.2,1,1,0,0,0.01,0.02,0,0,0.18],…]}
+{"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"strikes":130,"frames":1830,"dur":61234}
 {"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}
 {"session":"report-…","event":"log_hide","log":"…"}</pre>
-    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡（<span class="mono">dt</span> 相對這一下開始的毫秒）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。只記節奏循環。</p>
+    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡（<span class="mono">dt</span> 相對這一下開始的毫秒）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。只記節奏循環。</p>
     <p class="hint"><span class="mono">adapt</span>：adaptiveMonitor 與校準改門檻時的那一行訊息，<span class="mono">thr</span> = 改完後的門檻；<span class="mono">before</span> = log 開始前發生的（冷啟動、校準），<span class="mono">t</span> 為負。有 <span class="mono">strikes</span> 之後，log 從第一擊或第一下沒響的下擊開始，所以可能有沒有任何 <span class="mono">hits</span> 的 log（整段都打不響）。</p>
+    <p class="hint"><span class="mono">frames</span>（App 0.4.29 起）：每一幀的原始量，不切段、不過濾（<span class="mono">strikes</span> 會略過太小的晃動，這裡全部都有）。欄位見 <span class="mono">cols</span>（App 的 <span class="mono">FRAME_COLS</span>）：<span class="mono">t</span> 相對 log 開始的毫秒（log 開始前最多 5 秒的幀 <span class="mono">t</span> 為負）、<span class="mono">pf</span> 手的 PF、<span class="mono">sp</span> 本幀手速、<span class="mono">pk</span> 比對用的下擊段峰值手速、<span class="mono">ln</span> 判定線（也是重新武裝線）、<span class="mono">a</span> 已武裝、<span class="mono">h</span> 本幀觸發、<span class="mono">dy</span> 膝蓋下落量、<span class="mono">kh</span> 膝蓋本幀觸發、<span class="mono">sc</span> 肩寬（畫面座標，App 0.4.30 起）；L／R 為左右，手（膝）看不到為 null。目前只收進「下載分析資料」，報表頁不顯示。</p>
     <p class="hint"><span class="mono">log_hide</span>／<span class="mono">log_unhide</span>：報表頁按「刪除／還原這筆 log」時加上的標記（以最後一筆為準）。資料不會真的移除，只是報表不顯示、總覽不計入。</p>
     <p class="hint"><span class="mono">table</span>：每個頁面送一次 App 當下的譜表，報表用它畫譜。<span class="mono">log_start.reason</span>：<span class="mono">initial</span> 開鏡頭後第一次選人／<span class="mono">lost</span> 追丟重選／<span class="mono">pick</span> 按「選擇玩家」。<span class="mono">log_end.reason</span>：<span class="mono">player_select</span>／<span class="mono">camera_off</span>／<span class="mono">page_unload</span>。什麼都沒打（連沒響的下擊都沒有）的 log 不送。<span class="mono">snapshot</span>：第一擊（<span class="mono">first</span>）、歸零後第一擊（<span class="mono">reset</span>）、log 結束（<span class="mono">end</span>）各拍一張，<span class="mono">t</span> = 相對 log 開始的毫秒，圖檔在伺服器的 <span class="mono">data/snapshots/</span>。</p>
     <p class="hint"><span class="mono">t</span>：相對 log 開始（第一擊 = 0）的毫秒。<span class="mono">g</span>／<span class="mono">step</span>：這一擊屬於哪段譜、第幾擊（0 起算，不含自動音）。<span class="mono">src</span>：L／R 手，LK／RK 膝蓋。<span class="mono">beats</span>：這一擊那一格的時值（拍，含後面的自動音與休止）。<span class="mono">seg</span>：換段第一擊。<span class="mono">reset</span>：停手歸零後的第一擊。<span class="mono">confirmed</span>：手速確認穩定後才為 true，之前的打擊在確認當下一次補送（標 false 的是確認前那一段）。</p>
@@ -265,7 +268,7 @@ function buildLogs(lines) {
   const map = new Map();
   /** 刪除標記：log_hide／log_unhide 依行的順序，最後一筆為準（見 setHidden） */
   const hidden = new Map();
-  const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, app: null, hits: [], strikes: [], adapts: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
+  const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, app: null, hits: [], strikes: [], adapts: [], frameCols: null, frameRows: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
   for (const ln of lines) {
     if (!ln || !ln.log) continue;
     if (ln.event === "log_hide" || ln.event === "log_unhide") { hidden.set(ln.log, ln.event === "log_hide"); continue; }
@@ -276,6 +279,8 @@ function buildLogs(lines) {
     // 打擊過程（每一下有響、沒響的下擊）與門檻調整：App 0.4.28 起，見最下方「資料格式」
     else if (ln.event === "strikes" && Array.isArray(ln.strikes)) L.strikes.push(...ln.strikes);
     else if (ln.event === "adapt" && Array.isArray(ln.adapts)) L.adapts.push(...ln.adapts);
+    // 逐幀原始量（App 0.4.29 起）：rows 依 cols 的順序，第 0 欄是 t
+    else if (ln.event === "frames" && Array.isArray(ln.cols) && Array.isArray(ln.rows)) { if (!L.frameCols) L.frameCols = ln.cols; L.frameRows.push(...ln.rows); }
     // 截圖：本機報表伺服器存成檔案（file）；學校伺服器的 data.jsonl 直接內嵌整張圖（image）
     else if (ln.event === "snapshot" && (ln.file || ln.image)) L.snaps.push({ tag: ln.tag, t: ln.t ?? 0, file: ln.file, image: ln.image });
   }
@@ -287,6 +292,7 @@ function buildLogs(lines) {
     L.hits = uniq(L.hits, (h) => h.seq).sort((a, b) => a.seq - b.seq);
     L.strikes = uniq(L.strikes, (k) => k.type + k.side + k.t).sort((a, b) => a.t - b.t);
     L.adapts = uniq(L.adapts, (a) => a.t + a.text).sort((a, b) => a.t - b.t);
+    L.frameRows = uniq(L.frameRows, (r) => r[0]).sort((a, b) => a[0] - b[0]);
     if (L.dur == null) L.dur = Math.max(L.hits.length ? L.hits[L.hits.length - 1].t : 0, L.strikes.length ? L.strikes[L.strikes.length - 1].t : 0);
     L.snaps.sort((a, b) => a.t - b.t);
   }
@@ -1230,12 +1236,13 @@ function exportAnalysis() {
     version: 1,
     exportedAt: new Date().toISOString(),
     source: $("srcMsg").textContent,
-    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr",
+    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr；frames = 逐幀原始量（cols 為欄位、rows 一列一幀，第 0 欄 t；App 0.4.29 起）",
     table: table && { app: table.app, grooves: table.grooves, fills: table.fills },
     logs: LOGS.map((L) => ({
       id: L.id, session: L.session, app: L.app, start: L.start, endReason: L.endReason, dur: L.dur, confirmed: L.confirmed,
-      hitCount: L.hits.length, strikeCount: L.strikes.length,
+      hitCount: L.hits.length, strikeCount: L.strikes.length, frameCount: L.frameRows.length,
       hits: L.hits, strikes: L.strikes, adapts: L.adapts,
+      frames: L.frameCols ? { cols: L.frameCols, rows: L.frameRows } : null,
     })),
   };
   const d = new Date(), p = (n) => String(n).padStart(2, "0");

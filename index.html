@@ -492,8 +492,10 @@ function renderSpeed() {
  * 手速曲線圖（總覽：多筆；單筆 log：一筆）。
  * @param series  [{ L, segs, col? }]：有 col 的上色，沒有的畫淡灰
  * @param named   tooltip 要不要寫是哪一筆 log
+ * @param opts    與鼓譜同步用（單筆 log）：onRange(t0, t1) 使用者縮放／拖曳／重設後通知；onHover(t | null) 游標所在時間
+ * @returns { setRange(t0, t1) 外部設定範圍（不回呼 onRange）, setCursor(t | null) 畫對應位置的直線 }
  */
-function drawSpeed(chart, series, label, named) {
+function drawSpeed(chart, series, label, named, opts = {}) {
   const pts = series.flatMap((x) => x.segs.flat());
   const maxT = Math.max(...pts.map((p) => p.t));
   const fullT = (() => { const st = niceStep(maxT / 6 || 10); return Math.max(st, Math.ceil(maxT / st) * st); })();
@@ -505,7 +507,15 @@ function drawSpeed(chart, series, label, named) {
 
   chart.innerHTML = `<div class="spTools"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="reset">重設</button><span class="hint">Ctrl＋滾輪縮放・拖曳平移・雙擊重設</span></div><div class="spBody"></div>`;
   const body = chart.querySelector(".spBody");
-  let xs, ys, cand = [];
+  let xs, ys, cand = [], curT = null;
+  const emit = () => opts.onRange && opts.onRange(t0, t1);
+  /** 鼓譜那邊游標的對應位置（只改屬性，不重畫） */
+  function placeCursor() {
+    const c = body.querySelector(".spC");
+    if (!c) return;
+    if (curT == null || curT < t0 || curT > t1) { c.setAttribute("visibility", "hidden"); return; }
+    c.setAttribute("x1", xs(curT)); c.setAttribute("x2", xs(curT)); c.setAttribute("visibility", "visible");
+  }
 
   function render() {
     xs = (t) => m.l + ((t - t0) / (t1 - t0)) * iw;
@@ -530,6 +540,7 @@ function drawSpeed(chart, series, label, named) {
     for (const x of series) if (x.col) for (const g of x.segs) s += `<path d="${path(g)}" fill="none" stroke="${x.col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     s += `</g>`;
     s += `<line class="spX" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--fg2)" stroke-dasharray="3 3" visibility="hidden"/><circle class="spDot" r="5" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+    s += `<line class="spC" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" visibility="hidden" pointer-events="none"/>`;
     s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" style="cursor:${t1 - t0 < fullT - 1e-6 ? "grab" : "crosshair"}"/></svg>`;
     body.innerHTML = s;
     cand = series.flatMap((x) => x.segs.flat().filter((p) => p.t >= t0 && p.t <= t1).map((p) => ({ ...p, x: xs(p.t), y: ys(p.v), s: x })));
@@ -537,6 +548,7 @@ function drawSpeed(chart, series, label, named) {
     chart.querySelector('[data-z="out"]').disabled = !zoomed;
     chart.querySelector('[data-z="reset"]').disabled = !zoomed;
     chart.querySelector('[data-z="in"]').disabled = t1 - t0 <= MIN_SPAN + 1e-6;
+    placeCursor();
   }
 
   /** 以時間 tc 為中心縮放 f 倍（f < 1 放大） */
@@ -547,8 +559,9 @@ function drawSpeed(chart, series, label, named) {
     if (t0 < 0) { t1 -= t0; t0 = 0; }
     if (t1 > fullT) { t0 -= t1 - fullT; t1 = fullT; }
     t0 = Math.max(0, t0);
-    hideHover(); render();
+    hideHover(); render(); emit();
   }
+  function resetRange() { t0 = 0; t1 = fullT; hideHover(); render(); emit(); }
   /** 滑鼠在 svg 座標系的位置 */
   function svgXY(e) { const r = body.querySelector("svg").getBoundingClientRect(), k = W / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }
   const inPlot = (x, y) => x >= m.l && x <= W - m.r && y >= m.t && y <= m.t + ih;
@@ -559,7 +572,7 @@ function drawSpeed(chart, series, label, named) {
     const z = e.target.dataset && e.target.dataset.z;
     if (z === "in") zoom(0.5, (t0 + t1) / 2);
     else if (z === "out") zoom(2, (t0 + t1) / 2);
-    else if (z === "reset") { t0 = 0; t1 = fullT; hideHover(); render(); }
+    else if (z === "reset") resetRange();
   };
   body.onwheel = (e) => {
     const [x, y] = svgXY(e);
@@ -567,7 +580,7 @@ function drawSpeed(chart, series, label, named) {
     e.preventDefault(); // 也擋掉瀏覽器的 Ctrl＋滾輪整頁縮放
     zoom(e.deltaY < 0 ? 0.8 : 1.25, tAt(x));
   };
-  body.ondblclick = (e) => { const [x, y] = svgXY(e); if (inPlot(x, y)) { t0 = 0; t1 = fullT; hideHover(); render(); } };
+  body.ondblclick = (e) => { const [x, y] = svgXY(e); if (inPlot(x, y)) resetRange(); };
   let drag = null;
   body.onmousedown = (e) => {
     const [x, y] = svgXY(e);
@@ -579,7 +592,7 @@ function drawSpeed(chart, series, label, named) {
       const [nx] = svgXY(ev), span = drag.t1 - drag.t0;
       let n0 = drag.t0 - ((nx - drag.x) / iw) * span;
       n0 = Math.min(Math.max(0, n0), fullT - span);
-      t0 = n0; t1 = n0 + span; render();
+      t0 = n0; t1 = n0 + span; render(); emit();
     };
     const up = () => { drag = null; window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
     window.addEventListener("mousemove", move);
@@ -590,6 +603,7 @@ function drawSpeed(chart, series, label, named) {
     if (drag) return;
     const [mx, my] = svgXY(e);
     const vx = body.querySelector(".spX"), dot = body.querySelector(".spDot");
+    if (opts.onHover) opts.onHover(inPlot(mx, my) ? tAt(mx) : null);
     if (!inPlot(mx, my)) { hideHover(); return; }
     let best = null, bd = Infinity;
     for (const c of cand) { const d = Math.hypot(c.x - mx, c.y - my) + (c.s.col ? 0 : 12); if (d < bd) { bd = d; best = c; } }
@@ -599,8 +613,17 @@ function drawSpeed(chart, series, label, named) {
     const h = best.s.L.hits[best.k];
     showTip(e, `${named ? `<b>${esc(logLabel(best.s.L))}</b><br>` : ""}第 <span class=mono>${best.t.toFixed(1)}</span> 秒・第 ${best.k + 1} 擊<br>手速 <span class=mono>${Math.round(best.v)}</span> 擊／分<br>${esc(h.g)}`);
   };
-  body.onmouseleave = () => { if (!drag) hideHover(); };
+  body.onmouseleave = () => { if (!drag) hideHover(); if (opts.onHover) opts.onHover(null); };
   render();
+  return {
+    setRange(a, b) {
+      const span = Math.min(fullT, Math.max(MIN_SPAN, b - a));
+      t0 = Math.min(Math.max(0, a), fullT - span); t1 = t0 + span;
+      if (!drag) hideHover();
+      render();
+    },
+    setCursor(t) { curT = t; placeCursor(); },
+  };
 }
 function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(raw)); const f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
 
@@ -808,20 +831,54 @@ function patternSvg(id, leadGroove) {
 
 /** 鼓譜對照的縮放倍數（切換 log 時保留） */
 let scoreZoom = 1;
-const SCORE_ZOOM_MIN = 0.5, SCORE_ZOOM_MAX = 4;
-/** 鼓譜對照縮放：只拉寬橫向（拍距、小節間距），音符大小不變；只重畫譜，以游標或畫面中間為準維持位置 */
-function bindScoreZoom(L, a) {
+/** 下限很小：手速圖看全程時，鼓譜要能縮到整段放進畫面（音符會擠在一起） */
+const SCORE_ZOOM_MIN = 0.05, SCORE_ZOOM_MAX = 4;
+/** 最近一次 scoreSvg 的「時間 ↔ 譜上 x」對照：每一擊的時間（秒，與手速圖同軸）與它理論位置的 x */
+let scoreMap = null;
+/** 分段線性內插（兩端照邊上的斜率外推）；A 要遞增 */
+function interp(v, A, B) {
+  const n = A.length;
+  if (n < 2) return B[0] ?? 0;
+  let i = 1;
+  while (i < n - 1 && v > A[i]) i++;
+  const d = A[i] - A[i - 1];
+  return d > 0 ? B[i - 1] + ((v - A[i - 1]) / d) * (B[i] - B[i - 1]) : B[i];
+}
+/**
+ * 鼓譜對照的縮放、捲動，與手速圖同步（兩邊永遠顯示同一段時間）。
+ * 縮放只拉寬橫向（拍距、小節間距），音符大小不變；只重畫譜，以游標或畫面中間為準維持位置。
+ * @param opts  onView(t0, t1) 使用者捲動／縮放後鼓譜看得到的時間；onHover(t | null) 游標所在時間
+ * @returns { fit(t0, t1) 讓這段時間填滿畫面（不回呼 onView）, setCursor(t | null), emit() 回報目前範圍 }
+ */
+function bindScoreZoom(L, a, opts = {}) {
   const box = $("scoreChart"), tools = $("scoreZoom");
-  if (!box || !tools) return;
-  function apply(z, anchorPx) {
-    z = Math.min(SCORE_ZOOM_MAX, Math.max(SCORE_ZOOM_MIN, z));
-    const ax = anchorPx == null ? box.clientWidth / 2 : anchorPx; // 錨點：相對捲動框左緣的 px
-    const oldW = box.scrollWidth, frac = (box.scrollLeft + ax) / oldW;
+  if (!box || !tools) return null;
+  const xAt = (t) => interp(t, scoreMap.T, scoreMap.X), tAt = (x) => interp(x, scoreMap.X, scoreMap.T);
+  const emit = () => opts.onView && opts.onView(tAt(box.scrollLeft), tAt(box.scrollLeft + box.clientWidth));
+  // 程式設定的捲動不回報（否則手速圖 → 鼓譜 → 手速圖來回打架）
+  let quiet = null, curT = null;
+  function setScroll(x) { box.scrollLeft = x; quiet = box.scrollLeft; }
+  function redraw(z) {
     scoreZoom = z;
     box.innerHTML = scoreSvg(L, a, z);
     bindTips(box);
-    box.scrollLeft = frac * box.scrollWidth - ax;
+    placeCursor();
     syncButtons();
+  }
+  function placeCursor() {
+    const c = box.querySelector(".scCur");
+    if (!c) return;
+    if (curT == null) { c.setAttribute("visibility", "hidden"); return; }
+    const x = xAt(curT);
+    c.setAttribute("x1", x); c.setAttribute("x2", x); c.setAttribute("visibility", "visible");
+  }
+  function apply(z, anchorPx) {
+    z = Math.min(SCORE_ZOOM_MAX, Math.max(SCORE_ZOOM_MIN, z));
+    const ax = anchorPx == null ? box.clientWidth / 2 : anchorPx; // 錨點：相對捲動框左緣的 px
+    const tc = tAt(box.scrollLeft + ax);
+    redraw(z);
+    setScroll(xAt(tc) - ax);
+    emit();
   }
   function syncButtons() {
     tools.querySelector('[data-z="in"]').disabled = scoreZoom >= SCORE_ZOOM_MAX - 1e-6;
@@ -839,6 +896,25 @@ function bindScoreZoom(L, a) {
     if (!e.ctrlKey) return; // 一般滾輪照常捲動
     e.preventDefault();
     apply(scoreZoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - box.getBoundingClientRect().left);
+  };
+  box.onscroll = () => {
+    if (quiet != null && Math.abs(box.scrollLeft - quiet) < 1) { quiet = null; return; }
+    quiet = null;
+    emit();
+  };
+  box.onmousemove = (e) => opts.onHover && opts.onHover(tAt(box.scrollLeft + e.clientX - box.getBoundingClientRect().left));
+  box.onmouseleave = () => opts.onHover && opts.onHover(null);
+  return {
+    emit,
+    fit(t0, t1) {
+      const cw = box.clientWidth, w = xAt(t1) - xAt(t0);
+      if (!(w > 0)) return;
+      // 拍距跟縮放成正比，小節間距不完全是 → 一次估算就好，差一點的部分由置中吸收
+      const z = Math.min(SCORE_ZOOM_MAX, Math.max(SCORE_ZOOM_MIN, (scoreZoom * cw) / w));
+      if (Math.abs(z / scoreZoom - 1) > 0.02) redraw(z);
+      setScroll((xAt(t0) + xAt(t1)) / 2 - cw / 2);
+    },
+    setCursor(t) { curT = t; placeCursor(); },
   };
 }
 
@@ -861,7 +937,8 @@ function scoreSvg(L, a, z) {
   const lastBeat = theory[H.length - 1] + H[H.length - 1].beats;
 
   const ppb = 64 * z, padL = 44, padR = 24;   // 縮放只拉寬拍距與小節間距，音符大小不變
-  const barSpace = BAR_SPACE * Math.max(1, z);
+  // 放大時跟著加寬；縮小到 1 以下也跟著縮（最少 1/5），否則看全程時小節間距佔掉大半寬度
+  const barSpace = BAR_SPACE * Math.max(0.2, z);
   const sp = 9;                 // 五線譜線距
   const top = 64;               // 最上線 y
   const yOf = (st) => top + st * (sp / 2);
@@ -952,7 +1029,11 @@ function scoreSvg(L, a, z) {
     s += `<circle cx="${d.x}" cy="${dotY}" r="6" fill="${d.col}" stroke="var(--surface)" stroke-width="2"/>`;
   }
   for (const d of dots) s += `<circle cx="${d.x}" cy="${dotY}" r="11" fill="transparent" data-tip="${esc(d.info)}"/>`;
-  s += `</g></svg>`;
+  s += `</g>`;
+  // 手速圖游標的對應位置（bindScoreZoom 只改屬性）
+  s += `<line class="scCur" x1="0" x2="0" y1="4" y2="${Ht - 4}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" visibility="hidden" pointer-events="none"/></svg>`;
+  // 時間 ↔ 譜上 x：每一擊的時間對到它在譜上的理論位置（與手速圖同一條時間軸：hits[].t ÷ 1000）
+  scoreMap = { T: H.map((h) => h.t / 1000), X: theory.map((b) => X(b)) };
   return s;
 }
 function renderDetail() {
@@ -994,7 +1075,7 @@ function renderDetail() {
     </div>
     ${noHits ? `<p class="hint">這筆 log 沒有任何有響的打擊，只有下方的打擊偵測資料。</p>` : `<h3>手速變化</h3>
     <div id="logSpeed"></div>
-    <p class="hint">每一點 = 最近 8 個間隔的中位數換算成擊／分；停手（間隔 &gt; 1.5 秒或歸零）處斷開。</p>
+    <p class="hint">每一點 = 最近 8 個間隔的中位數換算成擊／分；停手（間隔 &gt; 1.5 秒或歸零）處斷開。與下方鼓譜對照同步：縮放、捲動任一邊，另一邊跟著顯示同一段時間；滑鼠所在位置會在另一邊標出藍色虛線。</p>
     <div class="h3row"><h3>鼓譜對照</h3><label><input type="checkbox" id="showDots" ${showDots ? "checked" : ""}> 顯示打擊點</label><span class="spTools" id="scoreZoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="reset">重設</button><span class="hint">Ctrl＋滾輪縮放</span></span></div>
     <div id="scoreWrap" class="${showDots ? "" : "dotsOff"}">
     <div class="legend">
@@ -1021,10 +1102,14 @@ function renderDetail() {
   };
   if (noHits) return;
   $("showDots").addEventListener("change", (e) => { showDots = e.target.checked; $("scoreWrap").classList.toggle("dotsOff", !showDots); });
-  bindScoreZoom(L, a);
+  // 手速變化與鼓譜對照同步：兩邊永遠顯示同一段時間，游標位置互相標出
+  let sp = null;
+  const score = bindScoreZoom(L, a, { onView: (t0, t1) => sp && sp.setRange(t0, t1), onHover: (t) => sp && sp.setCursor(t) });
   const one = speedSeries(L);
-  if (one.length) drawSpeed($("logSpeed"), [{ L, segs: one, col: "var(--s1)" }], "這筆 log 手速隨時間的變化", false);
+  if (one.length) sp = drawSpeed($("logSpeed"), [{ L, segs: one, col: "var(--s1)" }], "這筆 log 手速隨時間的變化", false,
+    score ? { onRange: (t0, t1) => score.fit(t0, t1), onHover: (t) => score.setCursor(t) } : {});
   else $("logSpeed").innerHTML = `<p class="hint">打擊太少，畫不出曲線</p>`;
+  if (sp && score) score.emit(); // 一開始手速圖就對齊鼓譜看得到的那一段
 }
 
 // ───────────── 打擊偵測與動態門檻（strikes／adapt，App 0.4.28 起） ─────────────

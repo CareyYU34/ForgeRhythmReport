@@ -611,6 +611,8 @@ function fmtTime(iso) { if (!iso) return "—"; const d = new Date(iso); return 
 const SNAPS_ENABLED = true;
 /** 單筆 log 的截圖要不要顯示（預設不顯示，按按鈕才出現；切換 log 時保留） */
 let showSnaps = false;
+// 「打擊偵測與動態門檻」區塊先不顯示（要呈現哪些還沒定）；strikes／adapt／frames 照樣收、照樣匯出分析檔。改 true 即恢復。
+const SHOW_STRIKE_SECTION = false;
 /** 截圖那一排（按了才產生 img，沒按不會去載圖） */
 const snapStrip = (L) => L.snaps.map((sn, i) => `<button type="button" class="snap" data-i="${i}" title="點一下放大"><img src="${snapUrl(sn)}" alt="${esc(snapLabel(sn))}"><span>${esc(snapLabel(sn))}</span></button>`).join("");
 /** 照片放大（頁面內一層，不開新分頁：內嵌的 data: 圖 Chrome 不讓直接開） */
@@ -1006,7 +1008,7 @@ function renderDetail() {
     <p class="hint">粗直線是換段，細直線是小節線。可左右捲動。</p>
     <h3>段落明細</h3>
     <div class="scroll"><table><thead><tr><th>段落</th><th class="r">第幾擊<div class="th-sub">這筆 log 的第幾擊</div></th><th class="r">打擊數<div class="th-sub">擊，不含確認前</div></th><th class="r">重合度<div class="th-sub">%</div></th><th class="r">偏早<div class="th-sub">%</div></th><th class="r">偏晚<div class="th-sub">%</div></th></tr></thead><tbody>${segRows}</tbody></table></div>`}
-    ${strikeSection(L)}`;
+    ${SHOW_STRIKE_SECTION ? strikeSection(L) : ""}`;
   bindTips(el);
   bindStrikes(L);
   if ($("snapStrip")) $("snapStrip").onclick = (e) => { const b = e.target.closest(".snap"); if (b) openLightbox(L.snaps[+b.dataset.i]); };
@@ -1027,6 +1029,7 @@ function renderDetail() {
 
 // ───────────── 打擊偵測與動態門檻（strikes／adapt，App 0.4.28 起） ─────────────
 // 每一下有響、沒響的下擊（App 的 poseEngine/strikeTracer.js）＋ adaptiveMonitor／校準的門檻調整。
+// 頁面上先不顯示（見 SHOW_STRIKE_SECTION）。
 // 用來回頭調 poseEngine 的動態門檻：沒響的差在哪、有響的離線多遠、門檻什麼時候怎麼動。
 const HAND_REASON = { shallow: "沒打到線", slow: "太慢", cooldown: "冷卻中", unarmed: "未重新武裝" };
 const KNEE_REASON = { masked: "手擊遮罩", drop: "下落不夠", speed: "速度不夠", xy: "水平移動太多", dfr: "下降幀不足", cooldown: "冷卻中", unarmed: "未重新武裝", off: "膝蓋觸發關閉" };

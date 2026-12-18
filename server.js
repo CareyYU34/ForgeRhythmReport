@@ -30,7 +30,7 @@ const SNAP_TAGS = new Set(["first", "reset", "end"]);
 const SAFE_ID = /^[A-Za-z0-9-]{1,64}$/;
 const SNAP_FILE = /^[A-Za-z0-9-]{1,64}_\d{1,9}_(first|reset|end)\.jpg$/;
 const MAX_BODY = 2 * 1024 * 1024; // 一次上傳上限
-const EVENTS = new Set(["table", "log_start", "hits", "log_end", "log_hide", "log_unhide"]);
+const EVENTS = new Set(["table", "log_start", "hits", "strikes", "adapt", "log_end", "log_hide", "log_unhide"]);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(SNAP_DIR, { recursive: true });
@@ -46,13 +46,15 @@ function send(res, status, body, type = "text/plain; charset=utf-8", extra = {})
   res.end(body);
 }
 
-/** 一行事件是否合法（只收 App 會送的四種事件） */
+/** 一行事件是否合法（只收 App 與報表頁會送的事件，見 EVENTS） */
 function validate(ev) {
   if (!ev || typeof ev !== "object" || Array.isArray(ev)) return "不是物件";
   if (typeof ev.session !== "string" || !ev.session) return "缺 session";
   if (!EVENTS.has(ev.event)) return `未知事件 ${ev.event}`;
   if (ev.event !== "table" && (typeof ev.log !== "string" || !ev.log)) return "缺 log";
   if (ev.event === "hits" && !Array.isArray(ev.hits)) return "hits 不是陣列";
+  if (ev.event === "strikes" && !Array.isArray(ev.strikes)) return "strikes 不是陣列";
+  if (ev.event === "adapt" && !Array.isArray(ev.adapts)) return "adapts 不是陣列";
   return null;
 }
 

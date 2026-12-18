@@ -153,6 +153,7 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
       <button id="btnSchool" type="button">讀取學校資料</button>
       <button id="btnServer" type="button" hidden>從伺服器重新讀取</button>
       <a class="filebtn" id="btnDownload" href="/api/data?download" download="data.jsonl" hidden>下載 data.jsonl</a>
+      <button id="btnExport" type="button" hidden title="整理成一個 log 一個物件的 JSON（打擊、打擊過程、門檻調整）；不含已刪除的 log 與截圖">下載分析資料</button>
       <label class="filebtn" for="fileIn">載入檔案<input type="file" id="fileIn" accept=".jsonl,.json,.txt" multiple></label>
     </div>
   </header>
@@ -205,11 +206,23 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 {"session":"…","event":"hits","log":"…","confirmed":true,"hits":[
   {"seq":12,"t":5230.4,"g":"rock8A","kind":"groove","step":3,"beats":0.5,"seg":true,"reset":false,"src":"L"}
 ]}
-{"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"dur":61234}
+{"session":"…","event":"strikes","log":"…","strikes":[
+  {"type":"hand","side":"L","t":5228.1,"hit":true,"prof":"default","peak":0.81,"trough":0.12,"depth":0.69,"gap":-0.11,"spPk":2.1,"dur":198,
+   "line":0.23,"base":0.18,"adj":0,"spHit":0.86,"restY":0.71,"vis":0.75,"tr":{"dt":[0,33,…],"pf":[0.81,0.7,…],"sp":[…],"line":[…]}},
+  {"type":"hand","side":"R","t":5610.4,"hit":false,"reason":"shallow",…},
+  {"type":"knee","side":"R","t":7002.0,"hit":false,"reason":"masked","dy":0.18,"pk":3.0,"xy":0.2,"dfr":0.8,"masked":true,
+   "dropHit":0.14,"dropRel":0.06,"dropStr":0.21,"pkHit":2.5,"xyMax":1,"dfrHit":0.5,"scale":0.2,"vis":0.75,"tr":{"dt":[…],"dy":[…],"pk":[…]}}
+]}
+{"session":"…","event":"adapt","log":"…","adapts":[
+  {"t":8123.5,"source":"adaptiveMonitor","level":"log","text":"front_left 估計更新: …","thr":{"prof":"default","vis":0.75,"hand":{"L":{"base":0.15,"line":0.2,"spHit":0.86},"R":{…}},"knee":{"L":{"dropHit":0.14,…},"R":{…}}}}
+]}
+{"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"strikes":130,"dur":61234}
 {"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}
 {"session":"report-…","event":"log_hide","log":"…"}</pre>
+    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡（<span class="mono">dt</span> 相對這一下開始的毫秒）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。只記節奏循環。</p>
+    <p class="hint"><span class="mono">adapt</span>：adaptiveMonitor 與校準改門檻時的那一行訊息，<span class="mono">thr</span> = 改完後的門檻；<span class="mono">before</span> = log 開始前發生的（冷啟動、校準），<span class="mono">t</span> 為負。有 <span class="mono">strikes</span> 之後，log 從第一擊或第一下沒響的下擊開始，所以可能有沒有任何 <span class="mono">hits</span> 的 log（整段都打不響）。</p>
     <p class="hint"><span class="mono">log_hide</span>／<span class="mono">log_unhide</span>：報表頁按「刪除／還原這筆 log」時加上的標記（以最後一筆為準）。資料不會真的移除，只是報表不顯示、總覽不計入。</p>
-    <p class="hint"><span class="mono">table</span>：每個頁面送一次 App 當下的譜表，報表用它畫譜。<span class="mono">log_start.reason</span>：<span class="mono">initial</span> 開鏡頭後第一次選人／<span class="mono">lost</span> 追丟重選／<span class="mono">pick</span> 按「選擇玩家」。<span class="mono">log_end.reason</span>：<span class="mono">player_select</span>／<span class="mono">camera_off</span>／<span class="mono">page_unload</span>。沒有打擊的 log 不送。<span class="mono">snapshot</span>：第一擊（<span class="mono">first</span>）、歸零後第一擊（<span class="mono">reset</span>）、log 結束（<span class="mono">end</span>）各拍一張，<span class="mono">t</span> = 相對 log 開始的毫秒，圖檔在伺服器的 <span class="mono">data/snapshots/</span>。</p>
+    <p class="hint"><span class="mono">table</span>：每個頁面送一次 App 當下的譜表，報表用它畫譜。<span class="mono">log_start.reason</span>：<span class="mono">initial</span> 開鏡頭後第一次選人／<span class="mono">lost</span> 追丟重選／<span class="mono">pick</span> 按「選擇玩家」。<span class="mono">log_end.reason</span>：<span class="mono">player_select</span>／<span class="mono">camera_off</span>／<span class="mono">page_unload</span>。什麼都沒打（連沒響的下擊都沒有）的 log 不送。<span class="mono">snapshot</span>：第一擊（<span class="mono">first</span>）、歸零後第一擊（<span class="mono">reset</span>）、log 結束（<span class="mono">end</span>）各拍一張，<span class="mono">t</span> = 相對 log 開始的毫秒，圖檔在伺服器的 <span class="mono">data/snapshots/</span>。</p>
     <p class="hint"><span class="mono">t</span>：相對 log 開始（第一擊 = 0）的毫秒。<span class="mono">g</span>／<span class="mono">step</span>：這一擊屬於哪段譜、第幾擊（0 起算，不含自動音）。<span class="mono">src</span>：L／R 手，LK／RK 膝蓋。<span class="mono">beats</span>：這一擊那一格的時值（拍，含後面的自動音與休止）。<span class="mono">seg</span>：換段第一擊。<span class="mono">reset</span>：停手歸零後的第一擊。<span class="mono">confirmed</span>：手速確認穩定後才為 true，之前的打擊在確認當下一次補送（標 false 的是確認前那一段）。</p>
   </details>
 </div>
@@ -252,23 +265,29 @@ function buildLogs(lines) {
   const map = new Map();
   /** 刪除標記：log_hide／log_unhide 依行的順序，最後一筆為準（見 setHidden） */
   const hidden = new Map();
-  const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, hits: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
+  const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, app: null, hits: [], strikes: [], adapts: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
   for (const ln of lines) {
     if (!ln || !ln.log) continue;
     if (ln.event === "log_hide" || ln.event === "log_unhide") { hidden.set(ln.log, ln.event === "log_hide"); continue; }
     const L = get(ln.log, ln.session);
-    if (ln.event === "log_start") L.start = ln.time || null;
+    if (ln.event === "log_start") { L.start = ln.time || null; L.app = ln.app || null; }
     else if (ln.event === "hits" && Array.isArray(ln.hits)) { if (ln.confirmed) L.confirmed = true; L.hits.push(...ln.hits); }
     else if (ln.event === "log_end") { L.endReason = ln.reason || "—"; L.dur = ln.dur ?? null; }
+    // 打擊過程（每一下有響、沒響的下擊）與門檻調整：App 0.4.28 起，見最下方「資料格式」
+    else if (ln.event === "strikes" && Array.isArray(ln.strikes)) L.strikes.push(...ln.strikes);
+    else if (ln.event === "adapt" && Array.isArray(ln.adapts)) L.adapts.push(...ln.adapts);
     // 截圖：本機報表伺服器存成檔案（file）；學校伺服器的 data.jsonl 直接內嵌整張圖（image）
     else if (ln.event === "snapshot" && (ln.file || ln.image)) L.snaps.push({ tag: ln.tag, t: ln.t ?? 0, file: ln.file, image: ln.image });
   }
-  const logs = [...map.values()].filter((L) => L.hits.length);
+  // 只有沒響的下擊也留著（整段都打不響正是要看的情況）
+  const logs = [...map.values()].filter((L) => L.hits.length || L.strikes.length);
+  const uniq = (arr, key) => { const seen = new Set(); return arr.filter((x) => { const k = key(x); return !seen.has(k) && seen.add(k); }); };
   for (const L of logs) {
     L.hidden = !!hidden.get(L.id);
-    const seen = new Set();
-    L.hits = L.hits.filter((h) => !seen.has(h.seq) && seen.add(h.seq)).sort((a, b) => a.seq - b.seq);
-    if (L.dur == null) L.dur = L.hits[L.hits.length - 1].t;
+    L.hits = uniq(L.hits, (h) => h.seq).sort((a, b) => a.seq - b.seq);
+    L.strikes = uniq(L.strikes, (k) => k.type + k.side + k.t).sort((a, b) => a.t - b.t);
+    L.adapts = uniq(L.adapts, (a) => a.t + a.text).sort((a, b) => a.t - b.t);
+    if (L.dur == null) L.dur = Math.max(L.hits.length ? L.hits[L.hits.length - 1].t : 0, L.strikes.length ? L.strikes[L.strikes.length - 1].t : 0);
     L.snaps.sort((a, b) => a.t - b.t);
   }
   logs.sort((a, b) => String(a.start).localeCompare(String(b.start)));
@@ -935,12 +954,14 @@ function renderDetail() {
   const tol = tolOf();
   const a = analyze(L, tol);
   const H = L.hits, P = a.pairs;
+  const noHits = !H.length; // 整段都打不響：只有打擊偵測區有東西
+  if (strikeOpenLog !== L.id) { strikeOpen = null; strikeOpenLog = L.id; }
   const valid = P.filter((p) => p.exp != null);
   const conf = valid.filter((p) => !p.pre);
   const ew = earlyLate(conf, tol);
   const spRange = speedRange(L);
 
-  const s = scoreSvg(L, a, scoreZoom);
+  const s = noHits ? "" : scoreSvg(L, a, scoreZoom);
 
   // 過門跟在前面那段 groove 底下（同一組、縮排、中間不畫分隔線）
   const segList = a.segs.filter((sg) => sg.pairs.some((p) => p.exp != null));
@@ -963,7 +984,7 @@ function renderDetail() {
       <div class="kpi"><div class="k">手速中位數</div><div class="v">${fmtSpeed(L)}</div><div class="n">擊／分・全程不含停手${spRange ? `<br>最慢 ${spRange[0]}・最快 ${spRange[1]}` : ""}</div></div>
       <div class="kpi"><div class="k">時長／打擊</div><div class="v">${(L.dur / 1000).toFixed(0)}s</div><div class="n">${H.length} 擊・${esc(REASON[L.endReason] || L.endReason)}</div></div>
     </div>
-    <h3>手速變化</h3>
+    ${noHits ? `<p class="hint">這筆 log 沒有任何有響的打擊，只有下方的打擊偵測資料。</p>` : `<h3>手速變化</h3>
     <div id="logSpeed"></div>
     <p class="hint">每一點 = 最近 8 個間隔的中位數換算成擊／分；停手（間隔 &gt; 1.5 秒或歸零）處斷開。</p>
     <div class="h3row"><h3>鼓譜對照</h3><label><input type="checkbox" id="showDots" ${showDots ? "checked" : ""}> 顯示打擊點</label><span class="spTools" id="scoreZoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="reset">重設</button><span class="hint">Ctrl＋滾輪縮放</span></span></div>
@@ -978,10 +999,10 @@ function renderDetail() {
     </div>
     <p class="hint">粗直線是換段，細直線是小節線。可左右捲動。</p>
     <h3>段落明細</h3>
-    <div class="scroll"><table><thead><tr><th>段落</th><th class="r">第幾擊<div class="th-sub">這筆 log 的第幾擊</div></th><th class="r">打擊數<div class="th-sub">擊，不含確認前</div></th><th class="r">重合度<div class="th-sub">%</div></th><th class="r">偏早<div class="th-sub">%</div></th><th class="r">偏晚<div class="th-sub">%</div></th></tr></thead><tbody>${segRows}</tbody></table></div>`;
+    <div class="scroll"><table><thead><tr><th>段落</th><th class="r">第幾擊<div class="th-sub">這筆 log 的第幾擊</div></th><th class="r">打擊數<div class="th-sub">擊，不含確認前</div></th><th class="r">重合度<div class="th-sub">%</div></th><th class="r">偏早<div class="th-sub">%</div></th><th class="r">偏晚<div class="th-sub">%</div></th></tr></thead><tbody>${segRows}</tbody></table></div>`}
+    ${strikeSection(L)}`;
   bindTips(el);
-  $("showDots").addEventListener("change", (e) => { showDots = e.target.checked; $("scoreWrap").classList.toggle("dotsOff", !showDots); });
-  bindScoreZoom(L, a);
+  bindStrikes(L);
   if ($("snapStrip")) $("snapStrip").onclick = (e) => { const b = e.target.closest(".snap"); if (b) openLightbox(L.snaps[+b.dataset.i]); };
   if ($("btnSnaps")) $("btnSnaps").onclick = () => {
     showSnaps = !showSnaps;
@@ -990,9 +1011,167 @@ function renderDetail() {
     strip.hidden = !showSnaps;
     $("btnSnaps").textContent = showSnaps ? "隱藏截圖" : `顯示截圖（${L.snaps.length} 張）`;
   };
+  if (noHits) return;
+  $("showDots").addEventListener("change", (e) => { showDots = e.target.checked; $("scoreWrap").classList.toggle("dotsOff", !showDots); });
+  bindScoreZoom(L, a);
   const one = speedSeries(L);
   if (one.length) drawSpeed($("logSpeed"), [{ L, segs: one, col: "var(--s1)" }], "這筆 log 手速隨時間的變化", false);
   else $("logSpeed").innerHTML = `<p class="hint">打擊太少，畫不出曲線</p>`;
+}
+
+// ───────────── 打擊偵測與動態門檻（strikes／adapt，App 0.4.28 起） ─────────────
+// 每一下有響、沒響的下擊（App 的 poseEngine/strikeTracer.js）＋ adaptiveMonitor／校準的門檻調整。
+// 用來回頭調 poseEngine 的動態門檻：沒響的差在哪、有響的離線多遠、門檻什麼時候怎麼動。
+const HAND_REASON = { shallow: "沒打到線", slow: "太慢", cooldown: "冷卻中", unarmed: "未重新武裝" };
+const KNEE_REASON = { masked: "手擊遮罩", drop: "下落不夠", speed: "速度不夠", xy: "水平移動太多", dfr: "下降幀不足", cooldown: "冷卻中", unarmed: "未重新武裝", off: "膝蓋觸發關閉" };
+const PART = { "hand|L": "左手", "hand|R": "右手", "knee|L": "左膝", "knee|R": "右膝" };
+const fmt3 = (v) => (v == null ? "—" : (+v).toFixed(3));
+const med = (arr) => { const v = arr.filter((x) => x != null && isFinite(x)); return v.length ? median(v) : null; };
+/** 單筆 log 目前點開看過程的那一下（index into L.strikes） */
+let strikeOpen = null;
+/** strikeOpen 屬於哪一筆 log（換 log 就清掉） */
+let strikeOpenLog = null;
+
+function strikeRows(L) {
+  const rows = [];
+  for (const key of ["hand|L", "hand|R", "knee|L", "knee|R"]) {
+    const [type, side] = key.split("|");
+    const S = L.strikes.filter((k) => k.type === type && k.side === side);
+    if (!S.length) continue;
+    const hit = S.filter((k) => k.hit), miss = S.filter((k) => !k.hit);
+    const R = type === "hand" ? HAND_REASON : KNEE_REASON;
+    const cnt = {};
+    for (const k of miss) cnt[k.reason] = (cnt[k.reason] || 0) + 1;
+    const reasons = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${esc(R[r] || r)} ${n}`).join("、") || "—";
+    const cells = type === "hand"
+      ? [fmt3(med(hit.map((k) => k.trough))), fmt3(med(miss.map((k) => k.trough))), fmt3(med(S.map((k) => k.line))), `${fmt3(med(hit.map((k) => k.spPk)))} / ${fmt3(med(S.map((k) => k.spHit)))}`]
+      : [fmt3(med(hit.map((k) => k.dy))), fmt3(med(miss.map((k) => k.dy))), fmt3(med(S.map((k) => k.dropHit))), `${fmt3(med(hit.map((k) => k.pk)))} / ${fmt3(med(S.map((k) => k.pkHit)))}`];
+    rows.push(`<tr><td>${PART[key]}</td><td class="r num">${S.length}</td><td class="r num">${hit.length}</td><td class="r num">${miss.length}</td><td class="r num">${pct(hit.length / S.length)}</td><td>${reasons}</td>${cells.map((c) => `<td class="r num">${c}</td>`).join("")}</tr>`);
+  }
+  return rows.join("");
+}
+
+/** 一下的滑鼠提示 */
+function strikeTip(k) {
+  const head = `<b>${PART[k.type + "|" + k.side]}・第 ${(k.t / 1000).toFixed(1)} 秒・${k.hit ? "有響" : "沒響：" + esc((k.type === "hand" ? HAND_REASON : KNEE_REASON)[k.reason] || k.reason)}</b>${k.lost ? "（過程中看不到）" : ""}`;
+  const body = k.type === "hand"
+    ? `谷底 PF ${fmt3(k.trough)}・判定線 ${fmt3(k.line)}（PF_HIT ${fmt3(k.base)} + 提膝 ${fmt3(k.adj)}）・差 ${fmt3(k.gap)}<br>峰值手速 ${fmt3(k.spPk)}／門檻 ${fmt3(k.spHit)}・下擊深度 ${fmt3(k.depth)}・${k.dur} ms`
+    : `下落 ${fmt3(k.dy)}／門檻 ${fmt3(k.dropHit)}（強 ${fmt3(k.dropStr)}）・峰值速度 ${fmt3(k.pk)}／${fmt3(k.pkHit)}<br>水平比 ${fmt3(k.xy)}／≤ ${fmt3(k.xyMax)}・下降幀 ${fmt3(k.dfr)}／≥ ${fmt3(k.dfrHit)}${k.masked ? "・曾被手擊遮罩" : ""}`;
+  return `${head}<br>${body}<br><span style="opacity:.7">${k.prof === "calib" ? "正式校準" : "預設 profile（冷啟動）"}・點一下看完整過程</span>`;
+}
+
+/**
+ * 一個部位的時間軸：每一下一個點（有響綠、沒響紅），y = 手：谷底 PF／膝：下落量；
+ * 實線 = 當時的判定線（手含寬容量與提膝補償，膝 = windowDropHit），虛線 = 手的 PF_HIT 本身；
+ * 直的虛線 = 門檻調整（滑過看內容）。
+ */
+function strikeChart(L, type, side) {
+  const idx = L.strikes.map((k, i) => [k, i]).filter(([k]) => k.type === type && k.side === side);
+  if (!idx.length) return "";
+  const W = 900, H = 170, PL = 44, PR = 10, PT = 10, PB = 24;
+  const tMax = Math.max(L.dur || 0, ...idx.map(([k]) => k.t), 1000);
+  const yv = (k) => (type === "hand" ? k.trough : k.dy), lv = (k) => (type === "hand" ? k.line : k.dropHit);
+  const yMax = Math.max(0.05, ...idx.map(([k]) => yv(k) ?? 0), ...idx.map(([k]) => lv(k) ?? 0)) * 1.1;
+  const yMin = Math.min(0, ...idx.map(([k]) => yv(k) ?? 0));
+  const X = (t) => PL + (Math.max(0, t) / tMax) * (W - PL - PR);
+  const Y = (v) => PT + (1 - (v - yMin) / (yMax - yMin)) * (H - PT - PB);
+  const path = (get) => idx.filter(([k]) => get(k) != null).map(([k], j) => `${j ? "L" : "M"}${X(k.t).toFixed(1)},${Y(get(k)).toFixed(1)}`).join("");
+  const step = niceStep((yMax - yMin) / 4);
+  let grid = "";
+  for (let v = Math.ceil(yMin / step) * step; v <= yMax; v += step) grid += `<line x1="${PL}" x2="${W - PR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${PL - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+v.toFixed(3)}</text>`;
+  const tStep = niceStep(tMax / 1000 / 8);
+  for (let s = 0; s <= tMax / 1000; s += tStep) grid += `<text x="${X(s * 1000)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">${+s.toFixed(1)}s</text>`;
+  const adapts = L.adapts.filter((a) => a.t >= 0).map((a) => `<line x1="${X(a.t)}" x2="${X(a.t)}" y1="${PT}" y2="${H - PB}" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5" data-tip="${esc(`<b>第 ${(a.t / 1000).toFixed(1)} 秒・${esc(a.source)}</b><br>${esc(a.text)}`)}" style="cursor:help"/><line x1="${X(a.t)}" x2="${X(a.t)}" y1="${PT}" y2="${H - PB}" stroke="transparent" stroke-width="8" data-tip="${esc(`<b>第 ${(a.t / 1000).toFixed(1)} 秒・${esc(a.source)}</b><br>${esc(a.text)}`)}"/>`).join("");
+  const dots = idx.map(([k, i]) => yv(k) == null ? "" : `<circle cx="${X(k.t).toFixed(1)}" cy="${Y(yv(k)).toFixed(1)}" r="${i === strikeOpen ? 6 : 4}" fill="${k.hit ? "var(--good)" : "var(--bad)"}" fill-opacity="${k.hit ? 0.75 : 0.9}" stroke="${i === strikeOpen ? "var(--fg)" : "none"}" stroke-width="2" data-si="${i}" data-tip="${esc(strikeTip(k))}" style="cursor:pointer"/>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" class="strikeSvg">
+    ${grid}${adapts}
+    ${type === "hand" ? `<path d="${path((k) => k.base)}" fill="none" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.2"/>` : ""}
+    <path d="${path(lv)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
+    ${dots}</svg>`;
+}
+
+/** 點開的那一下：完整過程（手：PF 與判定線、手速；膝：下落量與峰值速度） */
+function strikeDetail(L) {
+  const k = L.strikes[strikeOpen];
+  if (!k || !k.tr || !k.tr.dt || !k.tr.dt.length) return `<p class="hint">點上面任一個點，這裡會畫出那一下的完整過程。</p>`;
+  const W = 900, H = 180, PL = 44, PR = 44, PT = 10, PB = 24;
+  const dt = k.tr.dt, n = dt.length, tMax = Math.max(dt[n - 1], 1);
+  const a = k.type === "hand" ? k.tr.pf : k.tr.dy;
+  const line = k.type === "hand" ? k.tr.line : dt.map(() => k.dropHit);
+  const b = k.type === "hand" ? k.tr.sp : k.tr.pk;
+  const bThr = k.type === "hand" ? k.spHit : k.pkHit;
+  const aMax = Math.max(0.05, ...a.filter((v) => v != null), ...line.filter((v) => v != null)) * 1.1;
+  const aMin = Math.min(0, ...a.filter((v) => v != null));
+  const bMax = Math.max(0.05, ...b.filter((v) => v != null), bThr ?? 0) * 1.1;
+  const X = (t) => PL + (t / tMax) * (W - PL - PR);
+  const YA = (v) => PT + (1 - (v - aMin) / (aMax - aMin)) * (H - PT - PB);
+  const YB = (v) => PT + (1 - v / bMax) * (H - PT - PB);
+  const pth = (arr, Y) => arr.map((v, i) => (v == null ? "" : `${i && arr[i - 1] != null ? "L" : "M"}${X(dt[i]).toFixed(1)},${Y(v).toFixed(1)}`)).join("");
+  const cross = a.findIndex((v, i) => v != null && line[i] != null && (k.type === "hand" ? v <= line[i] : v >= line[i]));
+  const aName = k.type === "hand" ? "PF（手到大腿線）" : "下落量（肩寬）";
+  const bName = k.type === "hand" ? "單幀手速" : "峰值下降速度";
+  return `<div class="legend">
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--fg)" stroke-width="2"/></svg>${aName}（左軸）</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="2"/></svg>${k.type === "hand" ? "判定線（PF_HIT + 寬容量 + 提膝補償）" : "windowDropHit"}</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-width="2"/></svg>${bName}（右軸）</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.5"/></svg>${k.type === "hand" ? "速度門檻（比對下擊段峰值）" : "peakSpeedHit"}</span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block">
+      <text x="${PL - 6}" y="${YA(aMax / 1.1) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+(aMax / 1.1).toFixed(3)}</text>
+      <text x="${PL - 6}" y="${YA(aMin) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+aMin.toFixed(3)}</text>
+      <text x="${W - PR + 6}" y="${YB(bMax / 1.1) + 4}" font-size="11" fill="var(--s2)">${+(bMax / 1.1).toFixed(2)}</text>
+      <text x="${PL}" y="${H - 6}" font-size="11" fill="var(--muted)">0 ms</text><text x="${W - PR}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${tMax} ms</text>
+      ${cross >= 0 ? `<line x1="${X(dt[cross])}" x2="${X(dt[cross])}" y1="${PT}" y2="${H - PB}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${X(dt[cross]) + 4}" y="${PT + 10}" font-size="11" fill="var(--muted)">${k.type === "hand" ? "到線" : "達門檻"}</text>` : ""}
+      ${bThr != null ? `<line x1="${PL}" x2="${W - PR}" y1="${YB(bThr)}" y2="${YB(bThr)}" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.2"/>` : ""}
+      <path d="${pth(b, YB)}" fill="none" stroke="var(--s2)" stroke-width="1.5" opacity=".8"/>
+      <path d="${pth(line, YA)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
+      <path d="${pth(a, YA)}" fill="none" stroke="var(--fg)" stroke-width="2"/>
+      ${a.map((v, i) => (v == null ? "" : `<circle cx="${X(dt[i])}" cy="${YA(v)}" r="2.5" fill="var(--fg)"/>`)).join("")}
+    </svg>
+    <p class="hint">${strikeTip(k).replace("・點一下看完整過程", "")}</p>`;
+}
+
+function strikeSection(L) {
+  if (!L.strikes.length && !L.adapts.length) {
+    return `<h3>打擊偵測與動態門檻</h3><p class="hint">這筆 log 沒有打擊過程資料（App 0.4.28 以前的紀錄沒有）。</p>`;
+  }
+  const charts = ["hand|L", "hand|R", "knee|L", "knee|R"].map((key) => {
+    const [type, side] = key.split("|");
+    const c = strikeChart(L, type, side);
+    return c ? `<div><div class="hint" style="margin:6px 0 2px">${PART[key]}・y = ${type === "hand" ? "谷底 PF（越低越貼大腿）" : "下落量（肩寬）"}</div>${c}</div>` : "";
+  }).join("");
+  const adaptRows = L.adapts.map((a) => {
+    const t = a.thr;
+    const thr = t ? `手線 L ${fmt3(t.hand?.L?.line)} R ${fmt3(t.hand?.R?.line)}・膝 L ${fmt3(t.knee?.L?.dropHit)} R ${fmt3(t.knee?.R?.dropHit)}・vis ${t.vis ?? "—"}` : "—";
+    return `<tr><td class="r num">${a.before ? '<span class="tag">開始前</span> ' : ""}${(a.t / 1000).toFixed(1)}</td><td>${esc(a.source)}</td><td style="white-space:normal">${esc(a.text)}</td><td class="mono" style="font-size:12px">${thr}</td></tr>`;
+  }).join("");
+  return `<h3>打擊偵測與動態門檻</h3>
+    <p class="hint">每一下往大腿打（手）或膝蓋明顯下落（膝）都記，不論有沒有響。用來看動態門檻（adaptiveMonitor 漂移後的 PF_HIT、膝蓋 windowDropHit…）跟實際動作差多少。</p>
+    ${L.strikes.length ? `<div class="scroll"><table><thead><tr><th>部位</th><th class="r">下擊<div class="th-sub">下</div></th><th class="r">有響</th><th class="r">沒響</th><th class="r">響率</th><th>沒響的原因<div class="th-sub">次數</div></th><th class="r">有響的谷底<div class="th-sub">手 PF／膝 下落，中位數</div></th><th class="r">沒響的谷底<div class="th-sub">中位數</div></th><th class="r">判定線<div class="th-sub">中位數</div></th><th class="r">峰值速度／門檻<div class="th-sub">有響的中位數</div></th></tr></thead><tbody>${strikeRows(L)}</tbody></table></div>
+    <div class="legend">
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--good)"/></svg>有響</span>
+      <span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--bad)"/></svg>沒響（滑過看原因）</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="2"/></svg>當時的判定線</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.5"/></svg>PF_HIT（不含寬容量、提膝補償）</span>
+      <span><svg width="18" height="10"><line x1="9" y1="0" x2="9" y2="10" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5"/></svg>門檻調整（滑過看內容）</span>
+    </div>
+    <div id="strikeCharts">${charts}</div>
+    <h3 style="font-size:14px">單一下擊的完整過程</h3>
+    <div id="strikeDetail">${strikeDetail(L)}</div>` : ""}
+    ${L.adapts.length ? `<h3 style="font-size:14px">門檻調整紀錄</h3><div class="scroll"><table><thead><tr><th class="r">時間<div class="th-sub">秒，相對 log 開始</div></th><th>來源</th><th>內容</th><th>調整後的門檻</th></tr></thead><tbody>${adaptRows}</tbody></table></div>` : ""}`;
+}
+
+/** 點時間軸上的點 → 畫那一下的完整過程（只重畫這一塊，不重畫整頁） */
+function bindStrikes(L) {
+  const box = $("strikeCharts");
+  if (!box) return;
+  box.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-si]");
+    if (!c) return;
+    strikeOpen = +c.dataset.si;
+    box.querySelectorAll("[data-si]").forEach((n) => { const on = +n.dataset.si === strikeOpen; n.setAttribute("r", on ? 6 : 4); n.setAttribute("stroke", on ? "var(--fg)" : "none"); });
+    $("strikeDetail").innerHTML = strikeDetail(L);
+  });
 }
 
 function bindTips(root) {
@@ -1034,13 +1213,47 @@ function useLines(lines) {
   if (!logs.length) { applyTables(LINES); return false; }
   const keep = logs.some((L) => L.id === selected) ? selected : null; // 刪除／還原後還停在同一筆
   LINES = lines; LOGS = logs.filter((L) => !L.hidden); HIDDEN_LOGS = logs.filter((L) => L.hidden); selected = keep;
+  $("btnExport").hidden = !LOGS.length;
   renderAll();
   return true;
 }
+
+/**
+ * 下載分析資料：一個 log 一個物件（像 App 的 poseLog），給之後調 poseEngine 動態門檻用。
+ * 已刪除的 log 不含（LOGS 已排除）；截圖不含（有人臉、檔案大，分析用不到）。
+ * 欄位見最下方「資料格式」與 App 的 src/poseEngine/strikeTracer.js。
+ */
+function exportAnalysis() {
+  const table = [...LINES].reverse().find((ln) => ln && ln.event === "table") || null;
+  const out = {
+    format: "forgeRhythm-analysis",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    source: $("srcMsg").textContent,
+    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr",
+    table: table && { app: table.app, grooves: table.grooves, fills: table.fills },
+    logs: LOGS.map((L) => ({
+      id: L.id, session: L.session, app: L.app, start: L.start, endReason: L.endReason, dur: L.dur, confirmed: L.confirmed,
+      hitCount: L.hits.length, strikeCount: L.strikes.length,
+      hits: L.hits, strikes: L.strikes, adapts: L.adapts,
+    })),
+  };
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  const name = `forgeAnalysis-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(out)], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  srcMsg(`已下載 ${name}（${LOGS.length} 筆 log${HIDDEN_LOGS.length ? `，不含已刪除的 ${HIDDEN_LOGS.length} 筆` : ""}）`);
+}
+$("btnExport").addEventListener("click", exportAnalysis);
 /** 沒有資料可顯示（伺服器沒開、還沒有資料、用檔案開啟）：清空畫面 */
 function showEmpty() {
   applyTables([]);
   LINES = []; LOGS = []; HIDDEN_LOGS = []; selected = null;
+  $("btnExport").hidden = true;
   renderAll();
 }
 /**

@@ -221,7 +221,9 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 {"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"strikes":130,"frames":1830,"dur":61234}
 {"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}
 {"session":"report-…","event":"log_hide","log":"…"}</pre>
-    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡（<span class="mono">dt</span> 相對這一下開始的毫秒）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。只記節奏循環。</p>
+    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡（<span class="mono">dt</span> 相對這一下開始的毫秒）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。每個功能都記（App 0.7.0 前只記節奏循環）。</p>
+    <p class="hint"><span class="mono">mode</span>（App 0.7.0 起）：這一段是什麼功能。<span class="mono">{"event":"mode","log","t","mode":"groove"|"mapping"|"song","song","title","play","state","vt"}</span>；log 開始時送一個（<span class="mono">t</span> = 0），之後換功能或歌曲狀態變了再送。<span class="mono">mode</span>：<span class="mono">groove</span> 節奏循環／<span class="mono">mapping</span> 對應打法／<span class="mono">song</span> 歌曲；<span class="mono">play</span>：<span class="mono">grooveSong</span> 自由節奏／<span class="mono">chart</span> 照譜打／<span class="mono">part</span> 分部；<span class="mono">state</span>：<span class="mono">waiting</span> 等待姿態／<span class="mono">countIn</span> 前導倒數／<span class="mono">playing</span> 播放中／<span class="mono">paused</span> 暫停；<span class="mono">vt</span> 當下影片秒數。歌曲播放中整首都記：歌曲一開始 log 就開始（不等第一擊）。App 0.7.0 以前沒有 mode，整筆都是節奏循環。</p>
+    <p class="hint">各功能的 <span class="mono">hits</span>（App 0.7.0 起，每個功能都記，<span class="mono">strikes</span>／<span class="mono">adapt</span>／<span class="mono">frames</span> 也是）：對應打法 <span class="mono">kind</span> = <span class="mono">zone</span>，<span class="mono">zone</span>（front／heel）、<span class="mono">sound</span>（響的音色），沒有 <span class="mono">g</span>／<span class="mono">step</span>／<span class="mono">beats</span>。歌曲多了 <span class="mono">song</span>（歌曲 id），<span class="mono">g</span> 是歌曲自己的 groove 名稱（A、B…；照譜打為 null、<span class="mono">kind</span> = <span class="mono">chart</span>、<span class="mono">step</span> = 第幾顆音符），<span class="mono">vt</span> 影片秒數，<span class="mono">res</span> 派發結果（<span class="mono">pre</span> 第一段前／<span class="mono">groove</span>／<span class="mono">loop</span> 打太快重複代表小節／<span class="mono">fill</span>／<span class="mono">fillEarly</span> fill 打太早不響／<span class="mono">hit</span> 照譜打打到／<span class="mono">limb</span> 部位不符／<span class="mono">exhausted</span> 譜面已打完），<span class="mono">dt</span> 打的時間 − 這一步的譜面時間（秒，負 = 比音樂早），<span class="mono">sec</span> 段落、<span class="mono">bar</span>／<span class="mono">beat</span> 譜上位置，<span class="mono">notes</span> 響的 MIDI 音高，<span class="mono">late</span> fill 打晚、補音已響。<span class="mono">auto: true</span>（<span class="mono">res</span> = <span class="mono">auto</span>，沒有 <span class="mono">src</span>）= 自由節奏 fill 沒打到、系統小聲補上的音：報表另外放（下載分析資料的 <span class="mono">autos</span>），不算手速與重合度。手速算所有功能的打擊，換功能處斷開；重合度只算有譜可對的打擊。</p>
     <p class="hint"><span class="mono">adapt</span>：adaptiveMonitor 與校準改門檻時的那一行訊息，<span class="mono">thr</span> = 改完後的門檻；<span class="mono">before</span> = log 開始前發生的（冷啟動、校準），<span class="mono">t</span> 為負。有 <span class="mono">strikes</span> 之後，log 從第一擊或第一下沒響的下擊開始，所以可能有沒有任何 <span class="mono">hits</span> 的 log（整段都打不響）。</p>
     <p class="hint"><span class="mono">frames</span>（App 0.4.29 起）：每一幀的原始量，不切段、不過濾（<span class="mono">strikes</span> 會略過太小的晃動，這裡全部都有）。欄位見 <span class="mono">cols</span>（App 的 <span class="mono">FRAME_COLS</span>）：<span class="mono">t</span> 相對 log 開始的毫秒（log 開始前最多 5 秒的幀 <span class="mono">t</span> 為負）、<span class="mono">pf</span> 手的 PF、<span class="mono">sp</span> 本幀手速、<span class="mono">pk</span> 比對用的下擊段峰值手速、<span class="mono">ln</span> 判定線（也是重新武裝線）、<span class="mono">a</span> 已武裝、<span class="mono">h</span> 本幀觸發、<span class="mono">dy</span> 膝蓋下落量、<span class="mono">kh</span> 膝蓋本幀觸發、<span class="mono">sc</span> 肩寬（畫面座標，App 0.4.30 起）；L／R 為左右，手（膝）看不到為 null。目前只收進「下載分析資料」，報表頁不顯示。</p>
     <p class="hint"><span class="mono">log_hide</span>／<span class="mono">log_unhide</span>：報表頁按「刪除／還原這筆 log」時加上的標記（以最後一筆為準）。資料不會真的移除，只是報表不顯示、總覽不計入。</p>
@@ -263,18 +265,60 @@ function unevenness(arr) {
   return sd / m;
 }
 
+// ───────────── 功能（App 0.7.0 起：節奏循環／對應打法／歌曲）─────────────
+/** 歌曲 id → 歌名（mode 事件帶的 title） */
+const SONG_TITLE = {};
+/** 歌曲 id → 玩法（mode 事件帶的 play） */
+const SONG_PLAY = {};
+const PLAY_LABEL = { grooveSong: "自由節奏", chart: "照譜打", part: "分部" };
+const STATE_LABEL = { waiting: "等待姿態", countIn: "前導倒數", playing: "播放中", paused: "暫停" };
+/** 歌曲中一擊的派發結果（res）：響了、照譜走一步的不另外標 */
+const RES_LABEL = { pre: "第一段之前，不算", loop: "打太快，重複代表小節", fillEarly: "fill 打太早，不響", limb: "部位不符，不算", exhausted: "譜面已打完", auto: "系統補" };
+/** 一擊屬於哪個功能（舊資料沒有這些欄位 → 節奏循環） */
+const modeKeyOf = (h) => (h.song != null ? "song:" + h.song : h.kind === "zone" ? "mapping" : "groove");
+/** 一擊的譜上名稱：歌曲的 groove（A、B…）前面加歌名，免得跟節奏循環或別首歌混在一起 */
+const gNameOf = (h) => (h.song != null ? `${SONG_TITLE[h.song] || h.song}・${h.kind === "fill" ? "過門" : h.kind === "pre" ? "前奏" : h.kind === "chart" ? "照譜" : h.g ?? h.kind}` : h.kind === "zone" ? "對應打法" : h.g);
+/** 功能的名稱：mode 事件或一擊的 mk */
+function modeLabel(m) {
+  const mode = typeof m === "string" ? (m.startsWith("song:") ? "song" : m) : m.mode;
+  if (mode === "groove") return "節奏循環";
+  if (mode === "mapping") return "對應打法";
+  const id = typeof m === "string" ? m.slice(5) : m.song;
+  const play = typeof m === "string" ? SONG_PLAY[id] : m.play;
+  return `歌曲：${SONG_TITLE[id] || (typeof m === "string" ? null : m.title) || id || "?"}${play ? `（${PLAY_LABEL[play] || play}）` : ""}`;
+}
+/** 功能的顏色（時間軸色帶） */
+const modeColor = (mode) => (mode === "song" ? "var(--s2)" : mode === "mapping" ? "var(--s3)" : "var(--s1)");
+/**
+ * 一筆 log 的功能時段：[{ t0, t1（毫秒，相對 log 開始）, mode, song, play, state, label }]。
+ * 沒有 mode 事件（App 0.7.0 以前，只記節奏循環）→ 整段都是節奏循環。
+ */
+function modeSegments(L) {
+  const M = L.modes.length ? L.modes : [{ t: 0, mode: "groove" }];
+  const end = Math.max(L.dur || 0, M[M.length - 1].t);
+  return M.map((m, i) => ({ ...m, t0: i === 0 ? Math.min(0, m.t) : m.t, t1: i + 1 < M.length ? M[i + 1].t : end, label: modeLabel(m) })).filter((s) => s.t1 > s.t0 || M.length === 1);
+}
+/** 一筆 log 用到哪些功能（依出現順序，不重複；歌曲狀態不分開算） */
+function modeNames(L) {
+  const out = [];
+  for (const s of modeSegments(L)) if (!out.includes(s.label)) out.push(s.label);
+  return out;
+}
+
 // ───────────── 讀 jsonl → logs ─────────────
 function buildLogs(lines) {
   const map = new Map();
   /** 刪除標記：log_hide／log_unhide 依行的順序，最後一筆為準（見 setHidden） */
   const hidden = new Map();
-  const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, app: null, hits: [], strikes: [], adapts: [], frameCols: null, frameRows: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
+  const get = (id, session) => { if (!map.has(id)) map.set(id, { id, session, app: null, hits: [], modes: [], strikes: [], adapts: [], frameCols: null, frameRows: [], snaps: [], confirmed: false, start: null, endReason: "—", dur: null }); return map.get(id); };
   for (const ln of lines) {
     if (!ln || !ln.log) continue;
     if (ln.event === "log_hide" || ln.event === "log_unhide") { hidden.set(ln.log, ln.event === "log_hide"); continue; }
     const L = get(ln.log, ln.session);
     if (ln.event === "log_start") { L.start = ln.time || null; L.app = ln.app || null; }
     else if (ln.event === "hits" && Array.isArray(ln.hits)) { if (ln.confirmed) L.confirmed = true; L.hits.push(...ln.hits); }
+    // 這一段是什麼功能（App 0.7.0 起）：節奏循環／對應打法／歌曲
+    else if (ln.event === "mode" && typeof ln.mode === "string") { L.modes.push({ t: ln.t ?? 0, mode: ln.mode, song: ln.song ?? null, title: ln.title ?? null, play: ln.play ?? null, state: ln.state ?? null, vt: ln.vt ?? null }); if (ln.song && ln.title) SONG_TITLE[ln.song] = ln.title; if (ln.song && ln.play) SONG_PLAY[ln.song] = ln.play; }
     else if (ln.event === "log_end") { L.endReason = ln.reason || "—"; L.dur = ln.dur ?? null; }
     // 打擊過程（每一下有響、沒響的下擊）與門檻調整：App 0.4.28 起，見最下方「資料格式」
     else if (ln.event === "strikes" && Array.isArray(ln.strikes)) L.strikes.push(...ln.strikes);
@@ -285,15 +329,26 @@ function buildLogs(lines) {
     else if (ln.event === "snapshot" && (ln.file || ln.image)) L.snaps.push({ tag: ln.tag, t: ln.t ?? 0, file: ln.file, image: ln.image });
   }
   // 只有沒響的下擊也留著（整段都打不響正是要看的情況）
-  const logs = [...map.values()].filter((L) => L.hits.length || L.strikes.length);
+  // 歌曲整首都記（App 0.7.0 起）：沒打也有功能標記與逐幀，照樣留著
+  const logs = [...map.values()].filter((L) => L.hits.length || L.strikes.length || L.modes.length || L.frameRows.length);
   const uniq = (arr, key) => { const seen = new Set(); return arr.filter((x) => { const k = key(x); return !seen.has(k) && seen.add(k); }); };
   for (const L of logs) {
     L.hidden = !!hidden.get(L.id);
     L.hits = uniq(L.hits, (h) => h.seq).sort((a, b) => a.seq - b.seq);
+    // 系統補音（歌曲自由節奏 fill 沒打到、系統補的；auto）另外放：不是玩家打的，不算手速、重合度
+    L.autos = L.hits.filter((h) => h.auto).sort((a, b) => a.t - b.t);
+    L.hits = L.hits.filter((h) => !h.auto);
+    L.modes = uniq(L.modes, (m) => m.t + m.mode + m.song + m.state).sort((a, b) => a.t - b.t);
+    // 每一擊屬於哪個功能、譜上名稱；brk = 從這一擊重新算起（歸零，或換了功能）
+    L.hits.forEach((h, k) => {
+      h.mk = modeKeyOf(h);
+      h.gn = gNameOf(h);
+      h.brk = !!h.reset || (k > 0 && h.mk !== L.hits[k - 1].mk);
+    });
     L.strikes = uniq(L.strikes, (k) => k.type + k.side + k.t).sort((a, b) => a.t - b.t);
     L.adapts = uniq(L.adapts, (a) => a.t + a.text).sort((a, b) => a.t - b.t);
     L.frameRows = uniq(L.frameRows, (r) => r[0]).sort((a, b) => a[0] - b[0]);
-    if (L.dur == null) L.dur = Math.max(L.hits.length ? L.hits[L.hits.length - 1].t : 0, L.strikes.length ? L.strikes[L.strikes.length - 1].t : 0);
+    if (L.dur == null) L.dur = Math.max(L.hits.length ? L.hits[L.hits.length - 1].t : 0, L.autos.length ? L.autos[L.autos.length - 1].t : 0, L.strikes.length ? L.strikes[L.strikes.length - 1].t : 0, L.modes.length ? L.modes[L.modes.length - 1].t : 0);
     L.snaps.sort((a, b) => a.t - b.t);
   }
   logs.sort((a, b) => String(a.start).localeCompare(String(b.start)));
@@ -307,16 +362,18 @@ function analyze(L, tol) {
   const pairs = [];
   let run = [];
   for (let k = 1; k < H.length; k++) {
-    if (H[k].reset) { run = []; continue; }
+    if (H[k].brk) { run = []; continue; }
     const ioi = H[k].t - H[k - 1].t;
     const prevBeats = H[k - 1].beats;
+    // 沒有譜可對（對應打法、歌曲前奏、fill 打太早沒響…）：這個間隔不算，也不拿來估一拍多長
+    if (!(prevBeats > 0)) { pairs.push({ k, ioi, beats: null, exp: null, scale: null, g: H[k - 1].gn, kind: H[k - 1].kind, pre: !!H[k].pre, seg: !!H[k].seg }); run = []; continue; }
     let exp = null, scale = null;
     if (run.length >= 1) {
       const last = run.slice(-SCALE_N);
       scale = last.reduce((a, p) => a + p.ioi, 0) / last.reduce((a, p) => a + p.beats, 0);
       if (run.length >= 3) exp = prevBeats * scale;
     }
-    const p = { k, ioi, beats: prevBeats, exp, scale, g: H[k - 1].g, kind: H[k - 1].kind, pre: !!H[k].pre, seg: !!H[k].seg };
+    const p = { k, ioi, beats: prevBeats, exp, scale, g: H[k - 1].gn, kind: H[k - 1].kind, pre: !!H[k].pre, seg: !!H[k].seg };
     if (exp != null) { p.r = ioi / exp; p.ok = Math.abs(p.r - 1) <= tol; }
     pairs.push(p);
     run.push(p);
@@ -324,7 +381,7 @@ function analyze(L, tol) {
   // 段落：換段或歸零就開新段（以「那一格屬於哪段」為準）
   const segs = [];
   for (let k = 0; k < H.length; k++) {
-    if (k === 0 || H[k].seg || H[k].reset || H[k].g !== H[k - 1].g) segs.push({ g: H[k].g, kind: H[k].kind, from: k, to: k, pairs: [] });
+    if (k === 0 || H[k].seg || H[k].brk || H[k].gn !== H[k - 1].gn) segs.push({ g: H[k].gn, kind: H[k].kind, mk: H[k].mk, from: k, to: k, pairs: [] });
     else segs[segs.length - 1].to = k;
   }
   for (const p of pairs) { const s = segs.find((s) => p.k - 1 >= s.from && p.k - 1 <= s.to); if (s) s.pairs.push(p); }
@@ -379,10 +436,10 @@ function renderOverview() {
     // 只算確認後、可比對的間隔
     const ok = x.a.pairs.filter((p) => p.exp != null && !p.pre);
     x.a.segs.forEach((cur, si) => {
-      if (si === 0 || cur.kind !== "groove" || H[cur.from].reset) return;
+      if (si === 0 || cur.kind !== "groove" || H[cur.from].brk) return;
       // 這次換段之前最近一次歸零（不跨過歸零往前取）
       let lastReset = 0;
-      for (let k = cur.from; k > 0; k--) if (H[k].reset) { lastReset = k; break; }
+      for (let k = cur.from; k > 0; k--) if (H[k].brk) { lastReset = k; break; }
       // 換段前：換到新 groove 之前的最後 8 擊（含過門）；換段後：新 groove 的最前 8 擊
       const pre = ok.filter((p) => p.k <= cur.from && p.k > lastReset).slice(-8);
       const cp = ok.filter((p) => p.k - 1 >= cur.from && p.k - 1 <= cur.to);
@@ -455,7 +512,7 @@ const SPEED_SERIES_MAX = 8;   // 上色的 log 數（類別色只有 8 個；更
 /** 一筆 log 的有效間隔（不含歸零、停手） */
 function speedIois(L) {
   const H = L.hits, out = [];
-  for (let k = 1; k < H.length; k++) { const d = H[k].t - H[k - 1].t; if (!H[k].reset && d <= PAUSE_MS) out.push(d); }
+  for (let k = 1; k < H.length; k++) { const d = H[k].t - H[k - 1].t; if (!H[k].brk && d <= PAUSE_MS) out.push(d); }
   return out;
 }
 /** 一筆 log 的手速曲線：[[{ t 秒, v 擊/分, k 第幾擊 }]]，停手處分段 */
@@ -464,7 +521,7 @@ function speedSeries(L) {
   let win = [];
   for (let k = 1; k < H.length; k++) {
     const d = H[k].t - H[k - 1].t;
-    if (H[k].reset || d > PAUSE_MS) { if (segs[segs.length - 1].length) segs.push([]); win = []; continue; }
+    if (H[k].brk || d > PAUSE_MS) { if (segs[segs.length - 1].length) segs.push([]); win = []; continue; }
     win.push(d); if (win.length > SPEED_N) win.shift();
     if (win.length >= SPEED_MIN_N) segs[segs.length - 1].push({ t: H[k].t / 1000, v: 60000 / median(win), k });
   }
@@ -497,11 +554,13 @@ function renderSpeed() {
  */
 function drawSpeed(chart, series, label, named, opts = {}) {
   const pts = series.flatMap((x) => x.segs.flat());
-  const maxT = Math.max(...pts.map((p) => p.t));
+  // 功能時段（單筆 log）：opts.bands = modeSegments，畫成底色帶並標名稱
+  const bands = (opts.bands || []).map((b) => ({ ...b, s0: Math.max(0, b.t0 / 1000), s1: b.t1 / 1000 }));
+  const maxT = Math.max(0, ...pts.map((p) => p.t), ...bands.map((b) => b.s1));
   const fullT = (() => { const st = niceStep(maxT / 6 || 10); return Math.max(st, Math.ceil(maxT / st) * st); })();
   const MIN_SPAN = 2; // 最多放大到畫面寬 = 2 秒
   let t0 = 0, t1 = fullT;
-  const W = 1100, Ht = 300, m = { l: 44, r: 16, t: 12, b: 36 };
+  const W = 1100, Ht = bands.length ? 330 : 300, m = { l: 44, r: 16, t: bands.length ? 42 : 12, b: 36 };
   const iw = W - m.l - m.r, ih = Ht - m.t - m.b;
   const clipId = "spClip" + Math.random().toString(36).slice(2, 8);
 
@@ -522,17 +581,32 @@ function drawSpeed(chart, series, label, named, opts = {}) {
     // y 軸配合畫面內的點
     const vis = pts.filter((p) => p.t >= t0 && p.t <= t1);
     const vp = vis.length ? vis : pts;
-    const vmin = Math.min(...vp.map((p) => p.v)), vmax = Math.max(...vp.map((p) => p.v));
+    const vmin = vp.length ? Math.min(...vp.map((p) => p.v)) : 0, vmax = vp.length ? Math.max(...vp.map((p) => p.v)) : 100;
     const stepV = niceStep((vmax - vmin) / 4 || 20);
     const lo = Math.max(0, Math.floor(vmin / stepV) * stepV), hi = Math.max(lo + stepV, Math.ceil(vmax / stepV) * stepV);
     ys = (v) => m.t + ih - ((v - lo) / (hi - lo)) * ih;
     const stepT = niceStep((t1 - t0) / 6);
     let s = `<svg viewBox="0 0 ${W} ${Ht}" width="100%" role="img" aria-label="${esc(label)}" style="display:block;user-select:none">`;
     s += `<defs><clipPath id="${clipId}"><rect x="${m.l}" y="${m.t - 4}" width="${iw}" height="${ih + 8}"/></clipPath></defs>`;
+    // 功能時段：底色帶（等待、倒數、暫停用淡色）＋上方標名稱；換功能處畫一條直線
+    for (let i = 0; i < bands.length; i++) {
+      const b = bands[i];
+      const a0 = Math.max(t0, b.s0), a1 = Math.min(t1, b.s1);
+      if (a1 <= a0) continue;
+      const x0 = xs(a0), x1 = xs(a1), col = modeColor(b.mode);
+      const live = !b.state || b.state === "playing";
+      s += `<rect x="${x0}" y="${m.t - 30}" width="${x1 - x0}" height="${ih + 30}" fill="color-mix(in srgb, ${col} ${live ? 8 : 3}%, transparent)"/>`;
+      s += `<rect x="${x0}" y="${m.t - 30}" width="${x1 - x0}" height="4" fill="${col}" opacity="${live ? 0.9 : 0.4}"/>`;
+      const prev = bands[i - 1];
+      const sameAsPrev = prev && prev.label === b.label;
+      if (!sameAsPrev && b.s0 >= t0) s += `<line x1="${x0}" x2="${x0}" y1="${m.t - 30}" y2="${m.t + ih}" stroke="${col}" stroke-width="1.5"/>`;
+      const text = sameAsPrev ? (STATE_LABEL[b.state] || "") : b.label + (b.state && b.state !== "playing" ? `・${STATE_LABEL[b.state] || b.state}` : "");
+      if (text && x1 - x0 > 36) s += `<text x="${x0 + 4}" y="${m.t - 12}" style="fill:${sameAsPrev ? "var(--fg2)" : "var(--fg)"};font-weight:${sameAsPrev ? 400 : 700}">${esc(text.length * 12 > x1 - x0 ? text.slice(0, Math.max(1, Math.floor((x1 - x0 - 8) / 12))) + "…" : text)}</text>`;
+    }
     for (let v = lo; v <= hi + 1e-6; v += stepV) s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${ys(v)}" y2="${ys(v)}"/><text x="${m.l - 6}" y="${ys(v) + 4}" text-anchor="end">${Math.round(v)}</text>`;
     for (let t = Math.ceil(t0 / stepT - 1e-6) * stepT; t <= t1 + 1e-6; t += stepT) s += `<text x="${xs(t)}" y="${Ht - m.b + 16}" text-anchor="middle">${stepT < 1 ? t.toFixed(1) : Math.round(t)}</text>`;
     s += `<line class="axis" x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}"/>`;
-    s += `<text x="${m.l + iw / 2}" y="${Ht - 4}" text-anchor="middle">開始打擊後（秒）</text><text x="12" y="${m.t + ih / 2}" text-anchor="middle" transform="rotate(-90 12 ${m.t + ih / 2})">擊／分</text>`;
+    s += `<text x="${m.l + iw / 2}" y="${Ht - 4}" text-anchor="middle">log 開始後（秒）</text><text x="12" y="${m.t + ih / 2}" text-anchor="middle" transform="rotate(-90 12 ${m.t + ih / 2})">擊／分</text>`;
     const path = (g) => g.map((p, i) => `${i ? "L" : "M"}${xs(p.t).toFixed(1)},${ys(p.v).toFixed(1)}`).join(" ");
     s += `<g clip-path="url(#${clipId})">`;
     // 先畫淡灰的舊 log，再畫上色的（上色的在上層）
@@ -607,11 +681,17 @@ function drawSpeed(chart, series, label, named, opts = {}) {
     if (!inPlot(mx, my)) { hideHover(); return; }
     let best = null, bd = Infinity;
     for (const c of cand) { const d = Math.hypot(c.x - mx, c.y - my) + (c.s.col ? 0 : 12); if (d < bd) { bd = d; best = c; } }
-    if (!best || bd > 40) { hideHover(); return; }
+    if (!best || bd > 40) {
+      hideHover();
+      // 沒有靠近的點：說明游標所在的功能時段
+      const tc = tAt(mx), b = bands.find((x) => tc >= x.s0 && tc < x.s1);
+      if (b) showTip(e, `<b>${esc(b.label)}</b>${b.state && b.state !== "playing" ? `（${esc(STATE_LABEL[b.state] || b.state)}）` : ""}<br>第 <span class=mono>${b.s0.toFixed(1)}–${b.s1.toFixed(1)}</span> 秒`);
+      return;
+    }
     vx.setAttribute("x1", best.x); vx.setAttribute("x2", best.x); vx.setAttribute("visibility", "visible");
     dot.setAttribute("cx", best.x); dot.setAttribute("cy", best.y); dot.setAttribute("fill", best.s.col || "var(--muted)"); dot.setAttribute("visibility", "visible");
     const h = best.s.L.hits[best.k];
-    showTip(e, `${named ? `<b>${esc(logLabel(best.s.L))}</b><br>` : ""}第 <span class=mono>${best.t.toFixed(1)}</span> 秒・第 ${best.k + 1} 擊<br>手速 <span class=mono>${Math.round(best.v)}</span> 擊／分<br>${esc(h.g)}`);
+    showTip(e, `${named ? `<b>${esc(logLabel(best.s.L))}</b><br>` : ""}第 <span class=mono>${best.t.toFixed(1)}</span> 秒・第 ${best.k + 1} 擊<br>手速 <span class=mono>${Math.round(best.v)}</span> 擊／分<br>${esc(modeLabel(h.mk))}${h.mk === "mapping" ? "" : `・${esc(h.gn ?? "")}`}`);
   };
   body.onmouseleave = () => { if (!drag) hideHover(); if (opts.onHover) opts.onHover(null); };
   render();
@@ -662,11 +742,11 @@ function renderLogList() {
   const tol = tolOf();
   const list = listedLogs();
   if (!selected || !list.find((L) => L.id === selected)) selected = (list.find((L) => L.confirmed) || list[0] || {}).id;
-  $("logList").innerHTML = `<table><thead><tr>${SNAPS_ENABLED ? '<th class="r">截圖<div class="th-sub">張</div></th>' : ""}<th>開始<div class="th-sub">月/日 時:分</div></th><th>log<div class="th-sub">編號末 12 碼</div></th><th class="r">時長<div class="th-sub">秒</div></th><th class="r">打擊<div class="th-sub">擊</div></th><th>狀態</th><th class="r">重合度<div class="th-sub">%，確認後</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th>結束原因</th></tr></thead><tbody>
+  $("logList").innerHTML = `<table><thead><tr>${SNAPS_ENABLED ? '<th class="r">截圖<div class="th-sub">張</div></th>' : ""}<th>開始<div class="th-sub">月/日 時:分</div></th><th>log<div class="th-sub">編號末 12 碼</div></th><th class="r">時長<div class="th-sub">秒</div></th><th class="r">打擊<div class="th-sub">擊</div></th><th>功能<div class="th-sub">依出現順序</div></th><th>狀態</th><th class="r">重合度<div class="th-sub">%，確認後</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th>結束原因</th></tr></thead><tbody>
     ${list.map((L) => { const a = analyze(L, tol); const r = rate(a.pairs.filter((p) => !p.pre)); return `<tr class="click ${L.id === selected ? "sel" : ""}${L.hidden ? " hiddenLog" : ""}" data-id="${esc(L.id)}" tabindex="0">
       ${SNAPS_ENABLED ? `<td class="r num">${L.snaps.length || '<span class="hint">—</span>'}</td>` : ""}
       <td class="num">${fmtTime(L.start)}</td><td class="mono" style="color:var(--fg2)">${esc(L.id.slice(-12))}</td>
-      <td class="r num">${(L.dur / 1000).toFixed(0)}</td><td class="r num">${L.hits.length}</td>
+      <td class="r num">${(L.dur / 1000).toFixed(0)}</td><td class="r num">${L.hits.length}</td><td>${modeNames(L).map((n) => esc(n)).join("<br>")}</td>
       <td>${L.hidden ? '<span class="tag">已刪除</span>' : L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'}</td>
       <td class="r num">${pct(r)}</td><td class="r num">${fmtSpeed(L)}</td><td>${esc(REASON[L.endReason] || L.endReason)}</td></tr>`; }).join("")}
     </tbody></table>`;
@@ -920,6 +1000,23 @@ function bindScoreZoom(L, a, opts = {}) {
 
 /** 鼓譜對照要不要畫打擊點（切換 log 時保留） */
 let showDots = true;
+/** 歌曲譜面的 MIDI 音高 → 鼓譜位置（STAFF 的名稱；GM 鼓組） */
+const MIDI_INST = {
+  35: "kick", 36: "kick", 37: "cross_stick", 38: "snare", 40: "snare", 41: "floor", 43: "floor", 42: "hihat", 44: "pedal",
+  45: "tom2", 47: "tom2", 48: "tom1", 50: "tom1", 46: "hihat_open", 49: "crash", 57: "crash", 51: "ride", 59: "ride", 53: "ride_bell", 55: "splash",
+};
+/** 沒有拍值的一擊（對應打法、歌曲裡不推進的）在譜上佔幾拍 */
+const beatsOf = (h) => (h.beats > 0 ? h.beats : 1);
+/**
+ * 一擊在譜上的格：{ pos 段內拍位置, notes }。
+ * 節奏循環查 table（FULL）；歌曲、對應打法沒有 table，用這一擊自己帶的音（notes／sound）畫。
+ */
+function stepOf(h, auto = false) {
+  if (h.song == null && h.kind !== "zone") return (FULL[h.g] && FULL[h.g].hits[h.step]) || null;
+  const names = h.kind === "zone" ? (h.sound ? [h.sound] : []) : (h.notes || []).map((n) => MIDI_INST[n] || "snare");
+  if (!names.length) return { pos: h.beat ?? 0, notes: [] };
+  return { pos: h.beat ?? 0, notes: [{ dur: beatsOf(h), insts: [...new Set(names)].map((name) => ({ name, ghost: false, flam: false })), auto, tuplet: false, rel: 0 }] };
+}
 /** 鼓譜對照的 svg；z = 橫向縮放倍數 */
 function scoreSvg(L, a, z) {
   const H = L.hits, P = a.pairs;
@@ -929,27 +1026,28 @@ function scoreSvg(L, a, z) {
   for (let k = 0; k < H.length; k++) {
     const h = H[k];
     let pos = 0;
-    if (k > 0) pos = theory[k - 1] + H[k - 1].beats + (h.reset ? 2 : 0);
-    const st = FULL[h.g] && FULL[h.g].hits[h.step];
-    if (k === 0 || h.seg || h.reset || h.g !== H[k - 1].g) { si++; base = pos - (st ? st.pos : 0); }
+    if (k > 0) pos = theory[k - 1] + beatsOf(H[k - 1]) + (h.brk ? 2 : 0);
+    const st = stepOf(h);
+    if (k === 0 || h.seg || h.brk || h.gn !== H[k - 1].gn) { si++; base = pos - (st ? st.pos : 0); }
     theory.push(pos); segIdxOf.push(si); segBase.push(base);
   }
-  const lastBeat = theory[H.length - 1] + H[H.length - 1].beats;
+  const lastBeat = theory[H.length - 1] + beatsOf(H[H.length - 1]);
 
   const ppb = 64 * z, padL = 44, padR = 24;   // 縮放只拉寬拍距與小節間距，音符大小不變
   // 放大時跟著加寬；縮小到 1 以下也跟著縮（最少 1/5），否則看全程時小節間距佔掉大半寬度
   const barSpace = BAR_SPACE * Math.max(0.2, z);
   const sp = 9;                 // 五線譜線距
-  const top = 64;               // 最上線 y
+  const top = 82;               // 最上線 y（最上面一排是功能名稱）
   const yOf = (st) => top + st * (sp / 2);
   const beamY = top - 30;
   const dotY = yOf(6);
   // 過門接在 groove 後面（沒有歸零）→ 同一組：不畫換段粗線，過門那一塊加底色、標籤用次要色
-  const subFill = (si) => { const sg = a.segs[si], pv = a.segs[si - 1]; return !!(sg && pv && sg.kind === "fill" && pv.kind !== "fill" && !H[sg.from].reset); };
+  const subFill = (si) => { const sg = a.segs[si], pv = a.segs[si - 1]; return !!(sg && pv && sg.kind === "fill" && pv.kind !== "fill" && !H[sg.from].brk); };
   // 哪些拍點要畫線（換段粗線、小節線）：每條線前後多留 barSpace，小節之間看得比較開
   const isBar = H.map((h, k) => {
-    const st = FULL[h.g] && FULL[h.g].hits[h.step];
-    const onBar = !!st && Math.abs((theory[k] - segBase[k]) % 4) < 1e-6;
+    const st = stepOf(h);
+    // 歌曲：小節長度照譜（可能不是 4 拍），這一步在小節第一拍就畫小節線；對應打法沒有小節
+    const onBar = h.song != null ? h.step != null && h.beat === 0 : h.kind === "zone" ? false : !!st && Math.abs((theory[k] - segBase[k]) % 4) < 1e-6;
     const segStart = k === 0 || segIdxOf[k] !== segIdxOf[k - 1];
     return { onBar, segStart, line: (segStart && !subFill(segIdxOf[k])) || onBar };
   });
@@ -968,6 +1066,14 @@ function scoreSvg(L, a, z) {
 
   // 段落標籤、小節線
   const segSeen = new Set();
+  // 最上排：功能名稱（換功能就換一段色條）
+  for (let k = 0; k < H.length; k++) {
+    if (k > 0 && H[k].mk === H[k - 1].mk) continue;
+    let e = k;
+    while (e + 1 < H.length && H[e + 1].mk === H[k].mk) e++;
+    const x0 = edgeX(theory[k]), x1 = edgeX(theory[e] + beatsOf(H[e])), col = modeColor(H[k].mk.startsWith("song:") ? "song" : H[k].mk);
+    s += `<rect x="${x0}" y="2" width="${Math.max(2, x1 - x0)}" height="4" fill="${col}"/><text x="${x0}" y="18" style="fill:${col};font-weight:700">${esc(modeLabel(H[k].mk))}</text>`;
+  }
   for (let k = 0; k < H.length; k++) {
     const h = H[k];
     const x = edgeX(theory[k]);
@@ -979,10 +1085,10 @@ function scoreSvg(L, a, z) {
       if (subFill(segIdxOf[k])) {
         const xe = edgeX(theory[sg.to] + H[sg.to].beats);
         s += `<rect x="${x}" y="${beamY - 8}" width="${xe - x}" height="${yOf(8) - beamY + 12}" fill="var(--band-a)"/>`;
-        s += `<text x="${x + 3}" y="14" style="fill:var(--fg2)">${esc(h.g)}</text><text x="${x + 3}" y="28" class="mono" style="fill:var(--fg2)">${pct(r)}</text>`;
+        s += `<text x="${x + 3}" y="32" style="fill:var(--fg2)">${esc(h.gn ?? "")}</text><text x="${x + 3}" y="46" class="mono" style="fill:var(--fg2)">${pct(r)}</text>`;
         if (onBar) s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${yOf(8)}" stroke="var(--fg2)" stroke-width="1"/>`;
       } else {
-        s += `<text x="${x}" y="14" style="fill:var(--fg);font-weight:700">${esc(h.g)}${h.reset ? "（歸零）" : ""}</text><text x="${x}" y="28" class="mono">${pct(r)}</text>`;
+        s += `<text x="${x}" y="32" style="fill:var(--fg);font-weight:700">${h.mk === "mapping" ? "" : esc(h.gn ?? "")}${h.reset ? "（歸零）" : ""}</text><text x="${x}" y="46" class="mono">${h.mk === "mapping" ? "" : pct(r)}</text>`;
         s += `<line x1="${x}" x2="${x}" y1="${top}" y2="${yOf(8)}" stroke="var(--fg)" stroke-width="2"/>`;
       }
     } else if (onBar) {
@@ -996,7 +1102,7 @@ function scoreSvg(L, a, z) {
   const items = [];
   for (let k = 0; k < H.length; k++) {
     const h = H[k];
-    const st = FULL[h.g] && FULL[h.g].hits[h.step];
+    const st = stepOf(h);
     if (!st) continue;
     for (const n of st.notes) {
       const b = theory[k] + n.rel;
@@ -1011,7 +1117,7 @@ function scoreSvg(L, a, z) {
     const p = k > 0 ? P.find((q) => q.k === k) : null;
     let b = theory[k], col = "var(--muted)", info;
     const h = H[k];
-    const where = `${esc(h.kind === "fill" ? "過門 " + h.g : h.g)} 第 ${h.step + 1} 格`;
+    const where = `${esc(modeLabel(h.mk))}${h.mk === "mapping" ? `・${esc(h.sound || h.zone || "")}` : `・${esc(h.kind === "fill" && h.song == null ? "過門 " + h.g : h.gn ?? "")}${h.step != null ? ` 第 ${h.step + 1} 格` : ""}${h.res && h.res !== "groove" && h.res !== "fill" && h.res !== "hit" ? `（${esc(RES_LABEL[h.res] || h.res)}）` : ""}`}${h.dt != null ? `<br>比譜面${h.dt < 0 ? "早" : "晚"} <span class=mono>${Math.abs(Math.round(h.dt * 1000))} ms</span>` : ""}`;
     if (p && p.scale) {
       b = theory[k - 1] + p.ioi / p.scale;
       if (p.exp != null) {
@@ -1030,6 +1136,25 @@ function scoreSvg(L, a, z) {
   }
   for (const d of dots) s += `<circle cx="${d.x}" cy="${dotY}" r="11" fill="transparent" data-tip="${esc(d.info)}"/>`;
   s += `</g>`;
+  // 系統補音（歌曲自由節奏 fill 沒打到、系統補的）：依時間放在前後兩擊之間，畫灰色音符＋空心圈
+  if (L.autos && L.autos.length && H.length) {
+    const TT = H.map((h) => h.t / 1000), XX = theory.map((b) => X(b));
+    const xOfT = (t) => interp(t, TT, XX);
+    const autoItems = [];
+    for (const h of L.autos) {
+      const st = stepOf(h, true);
+      if (!st) continue;
+      for (const n of st.notes) autoItems.push({ b: h.t / 1000, n: { ...n, dur: 1 }, key: "auto" + h.seq });
+    }
+    s += drawNotes(autoItems, xOfT, yOf, beamY, { fg: "var(--muted)", muted: "var(--muted)" });
+    s += `<g class="hitDots">`;
+    for (const h of L.autos) {
+      const x = xOfT(h.t / 1000);
+      s += `<circle cx="${x}" cy="${dotY}" r="5" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"/>`;
+      s += `<circle cx="${x}" cy="${dotY}" r="10" fill="transparent" data-tip="${esc(`<b>系統補</b>（玩家沒打到，系統小聲補上）<br>${esc(gNameOf(h))} 第 ${(h.step ?? 0) + 1} 格・影片 ${h.vt != null ? h.vt.toFixed(2) : "?"} 秒`)}"/>`;
+    }
+    s += `</g>`;
+  }
   // 手速圖游標的對應位置（bindScoreZoom 只改屬性）
   s += `<line class="scCur" x1="0" x2="0" y1="4" y2="${Ht - 4}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" visibility="hidden" pointer-events="none"/></svg>`;
   // 時間 ↔ 譜上 x：每一擊的時間對到它在譜上的理論位置（與手速圖同一條時間軸：hits[].t ÷ 1000）
@@ -1049,8 +1174,29 @@ function renderDetail() {
   const conf = valid.filter((p) => !p.pre);
   const ew = earlyLate(conf, tol);
   const spRange = speedRange(L);
+  const showTimeline = !noHits || L.modes.length > 0; // 歌曲整首都記：沒打也要看得到功能時段
 
   const s = noHits ? "" : scoreSvg(L, a, scoreZoom);
+
+  // 功能時段：每一段是什麼功能、那段時間內有什麼資料（第一段也收 log 開始前補送的幀，t 為負）
+  const mSegs = modeSegments(L);
+  const inSeg = (t, sg, i) => (i === 0 ? true : t >= sg.t0) && (i === mSegs.length - 1 ? true : t < sg.t1);
+  const fc = L.frameRows;
+  const modeRows = mSegs.map((sg, i) => {
+    const hs = H.filter((h) => inSeg(h.t, sg, i));
+    const iois = [];
+    for (let k = 1; k < hs.length; k++) { const d = hs[k].t - hs[k - 1].t; if (!hs[k].brk && d <= PAUSE_MS) iois.push(d); }
+    const nAuto = (L.autos || []).filter((h) => inSeg(h.t, sg, i)).length;
+    const nMiss = L.strikes.filter((k) => !k.hit && inSeg(k.t, sg, i)).length;
+    const nFrames = fc.filter((r) => inSeg(r[0], sg, i)).length;
+    const col = modeColor(sg.mode);
+    return `<tr><td><span class="sw" style="background:${col};display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px"></span>${esc(sg.label)}</td>
+      <td>${sg.state ? esc(STATE_LABEL[sg.state] || sg.state) : "—"}</td>
+      <td class="r num">${(Math.max(0, sg.t0) / 1000).toFixed(1)}–${(sg.t1 / 1000).toFixed(1)}</td>
+      <td class="r num">${hs.length}</td><td class="r num">${nAuto || "—"}</td>
+      <td class="r num">${iois.length ? Math.round(60000 / median(iois)) : "—"}</td>
+      <td class="r num">${nMiss}</td><td class="r num">${nFrames}</td></tr>`;
+  }).join("");
 
   // 過門跟在前面那段 groove 底下（同一組、縮排、中間不畫分隔線）
   const segList = a.segs.filter((sg) => sg.pairs.some((p) => p.exp != null));
@@ -1059,8 +1205,8 @@ function renderDetail() {
     const e = earlyLate(v, tol);
     const sub = sg.kind === "fill" && i > 0 && segList[i - 1].kind !== "fill";
     const grp = sg.kind !== "fill" && segList[i + 1] && segList[i + 1].kind === "fill";
-    const name = `${sub ? '<span class="tree">└</span>' : ""}<span class="segName" data-tip="${esc(`<b>${esc(sg.g)}</b>${patternSvg(sg.g, sub ? segList[i - 1].g : null)}`)}">${esc(sg.kind === "fill" ? "過門 " + sg.g : sg.g)}</span>${H[sg.from].reset ? ' <span class="tag">歸零後</span>' : ""}`;
-    return `<tr class="${sub ? "sub" : ""}${grp ? " grp" : ""}"><td class="mono">${name}</td><td class="r num">${sg.from + 1}–${sg.to + 1}</td><td class="r num">${v.length}</td><td class="r num">${pct(rate(v))}</td><td class="r num">${e ? pct(e.early) : "—"}</td><td class="r num">${e ? pct(e.late) : "—"}</td></tr>`;
+    const name = `${sub ? '<span class="tree">└</span>' : ""}<span class="segName" data-tip="${esc(`<b>${esc(sg.g)}</b>${patternSvg(sg.g, sub ? segList[i - 1].g : null)}`)}">${esc(sg.kind === "fill" && !String(sg.mk).startsWith("song:") ? "過門 " + sg.g : sg.g)}</span>${H[sg.from].reset ? ' <span class="tag">歸零後</span>' : ""}`;
+    return `<tr class="${sub ? "sub" : ""}${grp ? " grp" : ""}"><td>${esc(modeLabel(sg.mk))}</td><td class="mono">${name}</td><td class="r num">${sg.from + 1}–${sg.to + 1}</td><td class="r num">${v.length}</td><td class="r num">${pct(rate(v))}</td><td class="r num">${e ? pct(e.early) : "—"}</td><td class="r num">${e ? pct(e.late) : "—"}</td></tr>`;
   }).join("");
 
   el.innerHTML = `
@@ -1071,11 +1217,15 @@ function renderDetail() {
       <div class="kpi"><div class="k">重合度（確認後）</div><div class="v">${pct(rate(P.filter((p) => !p.pre)))}</div><div class="n">可比對的打擊 ${valid.filter((p) => !p.pre).length}</div></div>
       <div class="kpi"><div class="k">偏早／偏晚（確認後）</div><div class="v">${ew ? `<span style="font-size:.8em">早</span> ${pct(ew.early)} <span style="font-size:.8em">晚</span> ${pct(ew.late)}` : "—"}</div><div class="n">不準的打擊是太早還是太晚；與重合度加起來 = 100%</div></div>
       <div class="kpi"><div class="k">手速中位數</div><div class="v">${fmtSpeed(L)}</div><div class="n">擊／分・全程不含停手${spRange ? `<br>最慢 ${spRange[0]}・最快 ${spRange[1]}` : ""}</div></div>
-      <div class="kpi"><div class="k">時長／打擊</div><div class="v">${(L.dur / 1000).toFixed(0)}s</div><div class="n">${H.length} 擊・${esc(REASON[L.endReason] || L.endReason)}</div></div>
+      <div class="kpi"><div class="k">時長／打擊</div><div class="v">${(L.dur / 1000).toFixed(0)}s</div><div class="n">${H.length} 擊${L.autos.length ? `（另有系統補 ${L.autos.length} 顆）` : ""}・${esc(REASON[L.endReason] || L.endReason)}</div></div>
     </div>
-    ${noHits ? `<p class="hint">這筆 log 沒有任何有響的打擊，只有下方的打擊偵測資料。</p>` : `<h3>手速變化</h3>
+    <h3>功能時段</h3>
+    <div class="scroll"><table><thead><tr><th>功能</th><th>狀態</th><th class="r">時間<div class="th-sub">秒，log 開始後</div></th><th class="r">玩家打擊<div class="th-sub">擊</div></th><th class="r">系統補<div class="th-sub">顆</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th class="r">沒響的下擊<div class="th-sub">下</div></th><th class="r">逐幀<div class="th-sub">幀</div></th></tr></thead><tbody>${modeRows}</tbody></table></div>
+    <p class="hint">這筆 log 依時間分成幾段，每段是什麼功能（節奏循環／對應打法／歌曲）。歌曲從開始播放（含前導倒數）到結束整首都記，沒打的時候也有逐幀資料。App 0.7.0 以前的 log 只記節奏循環。</p>
+    ${!showTimeline ? `<p class="hint">這筆 log 沒有任何有響的打擊，只有下方的打擊偵測資料。</p>` : `<h3>手速變化</h3>
     <div id="logSpeed"></div>
-    <p class="hint">每一點 = 最近 8 個間隔的中位數換算成擊／分；停手（間隔 &gt; 1.5 秒或歸零）處斷開。與下方鼓譜對照同步：縮放、捲動任一邊，另一邊跟著顯示同一段時間；滑鼠所在位置會在另一邊標出藍色虛線。</p>
+    <p class="hint">上方色帶 = 那段時間的功能（淡色 = 等待姿態／前導倒數／暫停）。每一點 = 最近 8 個間隔的中位數換算成擊／分；停手（間隔 &gt; 1.5 秒或歸零）、換功能處斷開；系統補音不算。與下方鼓譜對照同步：縮放、捲動任一邊，另一邊跟著顯示同一段時間；滑鼠所在位置會在另一邊標出藍色虛線。</p>
+    ${noHits ? `<p class="hint">這筆 log 沒有玩家的打擊，沒有鼓譜對照。</p>` : `
     <div class="h3row"><h3>鼓譜對照</h3><label><input type="checkbox" id="showDots" ${showDots ? "checked" : ""}> 顯示打擊點</label><span class="spTools" id="scoreZoom"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="reset">重設</button><span class="hint">Ctrl＋滾輪縮放</span></span></div>
     <div id="scoreWrap" class="${showDots ? "" : "dotsOff"}">
     <div class="legend">
@@ -1083,12 +1233,13 @@ function renderDetail() {
       <span class="hitDots"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--bad)"/></svg>打擊・偏離（下方紅線 = 偏離理論位置多少）</span>
       <span class="hitDots"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--muted)"/></svg>起點／樣本不足</span>
       <span><svg width="12" height="12"><path d="M2,2 L10,10 M2,10 L10,2" stroke="var(--muted)" stroke-width="1.6"/></svg>灰色音符 = 自動音（不用打）</span>
+      <span class="hitDots"><svg width="12" height="12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"/></svg>系統補（歌曲 fill 沒打到，系統小聲補上）</span>
     </div>
     <div class="scroll" id="scoreChart">${s}</div>
     </div>
-    <p class="hint">粗直線是換段，細直線是小節線。可左右捲動。</p>
+    <p class="hint">最上排色條 = 功能（節奏循環／對應打法／歌曲）。粗直線是換段，細直線是小節線。歌曲的音符照這一擊實際響的音畫；對應打法照打到的音色畫。可左右捲動。</p>
     <h3>段落明細</h3>
-    <div class="scroll"><table><thead><tr><th>段落</th><th class="r">第幾擊<div class="th-sub">這筆 log 的第幾擊</div></th><th class="r">打擊數<div class="th-sub">擊，不含確認前</div></th><th class="r">重合度<div class="th-sub">%</div></th><th class="r">偏早<div class="th-sub">%</div></th><th class="r">偏晚<div class="th-sub">%</div></th></tr></thead><tbody>${segRows}</tbody></table></div>`}
+    <div class="scroll"><table><thead><tr><th>功能</th><th>段落</th><th class="r">第幾擊<div class="th-sub">這筆 log 的第幾擊</div></th><th class="r">打擊數<div class="th-sub">擊，不含確認前</div></th><th class="r">重合度<div class="th-sub">%</div></th><th class="r">偏早<div class="th-sub">%</div></th><th class="r">偏晚<div class="th-sub">%</div></th></tr></thead><tbody>${segRows}</tbody></table></div>`}`}
     ${SHOW_STRIKE_SECTION ? strikeSection(L) : ""}`;
   bindTips(el);
   bindStrikes(L);
@@ -1100,15 +1251,16 @@ function renderDetail() {
     strip.hidden = !showSnaps;
     $("btnSnaps").textContent = showSnaps ? "隱藏截圖" : `顯示截圖（${L.snaps.length} 張）`;
   };
-  if (noHits) return;
+  if (!showTimeline) return;
+  if (noHits) { drawSpeed($("logSpeed"), [], "這筆 log 的功能時段", false, { bands: mSegs }); return; }
   $("showDots").addEventListener("change", (e) => { showDots = e.target.checked; $("scoreWrap").classList.toggle("dotsOff", !showDots); });
   // 手速變化與鼓譜對照同步：兩邊永遠顯示同一段時間，游標位置互相標出
   let sp = null;
   const score = bindScoreZoom(L, a, { onView: (t0, t1) => sp && sp.setRange(t0, t1), onHover: (t) => sp && sp.setCursor(t) });
   const one = speedSeries(L);
-  if (one.length) sp = drawSpeed($("logSpeed"), [{ L, segs: one, col: "var(--s1)" }], "這筆 log 手速隨時間的變化", false,
-    score ? { onRange: (t0, t1) => score.fit(t0, t1), onHover: (t) => score.setCursor(t) } : {});
-  else $("logSpeed").innerHTML = `<p class="hint">打擊太少，畫不出曲線</p>`;
+  // 打擊太少畫不出曲線時，照樣畫功能時段的色帶
+  sp = drawSpeed($("logSpeed"), one.length ? [{ L, segs: one, col: "var(--s1)" }] : [], "這筆 log 手速隨時間的變化", false,
+    { bands: mSegs, ...(score ? { onRange: (t0, t1) => score.fit(t0, t1), onHover: (t) => score.setCursor(t) } : {}) });
   if (sp && score) score.emit(); // 一開始手速圖就對齊鼓譜看得到的那一段
 }
 
@@ -1324,12 +1476,12 @@ function exportAnalysis() {
     version: 1,
     exportedAt: new Date().toISOString(),
     source: $("srcMsg").textContent,
-    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr；frames = 逐幀原始量（cols 為欄位、rows 一列一幀，第 0 欄 t；App 0.4.29 起）",
+    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；modes = 每一段是什麼功能（App 0.7.0 起：mode groove 節奏循環／mapping 對應打法／song 歌曲，song 歌曲 id、title 歌名、play 玩法 grooveSong 自由節奏／chart 照譜打／part 分部、state 狀態 waiting／countIn／playing／paused，t 起點）；hits = 玩家的每一擊（所有功能；歌曲多 song、vt 影片秒數、res 派發結果、dt 打的時間 − 譜面時間（秒）、sec 段落、bar／beat 譜上位置、notes 響的 MIDI 音高；對應打法 kind zone、zone、sound）；autos = 歌曲自由節奏 fill 沒打到、系統補的音（欄位同 hits，沒有 src）；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr；frames = 逐幀原始量（cols 為欄位、rows 一列一幀，第 0 欄 t；App 0.4.29 起）",
     table: table && { app: table.app, grooves: table.grooves, fills: table.fills },
     logs: LOGS.map((L) => ({
       id: L.id, session: L.session, app: L.app, start: L.start, endReason: L.endReason, dur: L.dur, confirmed: L.confirmed,
-      hitCount: L.hits.length, strikeCount: L.strikes.length, frameCount: L.frameRows.length,
-      hits: L.hits, strikes: L.strikes, adapts: L.adapts,
+      hitCount: L.hits.length, autoCount: L.autos.length, strikeCount: L.strikes.length, frameCount: L.frameRows.length,
+      modes: L.modes, hits: L.hits.map(({ mk, gn, brk, ...h }) => h), autos: L.autos, strikes: L.strikes, adapts: L.adapts,
       frames: L.frameCols ? { cols: L.frameCols, rows: L.frameRows } : null,
     })),
   };

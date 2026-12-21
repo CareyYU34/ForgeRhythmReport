@@ -1,6 +1,6 @@
 # ForgeRhythm 打擊紀錄
 
-收 ForgeRhythm App（Mediapipe 專案）節奏循環模式上傳的每一擊，並提供報表頁。
+收 ForgeRhythm App（Mediapipe 專案）上傳的每一擊（App 0.7.0 起節奏循環、對應打法、歌曲都記，用 mode 事件標出每段是什麼功能），並提供報表頁。
 
 ## 線上版（GitHub Pages）
 

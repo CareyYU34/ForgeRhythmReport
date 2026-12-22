@@ -221,11 +221,11 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 {"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"strikes":130,"frames":1830,"dur":61234}
 {"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}
 {"session":"report-…","event":"log_hide","log":"…"}</pre>
-    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡（<span class="mono">dt</span> 相對這一下開始的毫秒）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。每個功能都記（App 0.7.0 前只記節奏循環）。</p>
+    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡，一幀一個值（<span class="mono">dt</span> 相對這一下開始的毫秒；手 <span class="mono">pf</span>／<span class="mono">sp</span> 單幀手速／<span class="mono">line</span> 判定線，App 0.7.2 起加 <span class="mono">pk</span> 下擊段峰值手速（比對用）、<span class="mono">sh</span> 速度門檻、<span class="mono">ok</span> 各條件逐項達標；膝 <span class="mono">dy</span>／<span class="mono">pk</span>，App 0.7.2 起加 <span class="mono">xy</span>、<span class="mono">dfr</span>、<span class="mono">ok</span>）。<span class="mono">ok</span> 是位元相加：手 1 PF 到線／2 手速夠／4 不在冷卻／8 已武裝（15 = 全部達標 = 觸發）；膝 1 下落夠／2 速度夠／4 水平比／8 下降幀／16 不在冷卻／32 已武裝／64 沒被手擊遮罩（127 = 觸發）。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。每個功能都記（App 0.7.0 前只記節奏循環）。</p>
     <p class="hint"><span class="mono">mode</span>（App 0.7.0 起）：這一段是什麼功能。<span class="mono">{"event":"mode","log","t","mode":"groove"|"mapping"|"song","song","title","play","state","vt"}</span>；log 開始時送一個（<span class="mono">t</span> = 0），之後換功能或歌曲狀態變了再送。<span class="mono">mode</span>：<span class="mono">groove</span> 節奏循環／<span class="mono">mapping</span> 對應打法／<span class="mono">song</span> 歌曲；<span class="mono">play</span>：<span class="mono">grooveSong</span> 自由節奏／<span class="mono">chart</span> 照譜打／<span class="mono">part</span> 分部；<span class="mono">state</span>：<span class="mono">waiting</span> 等待姿態／<span class="mono">countIn</span> 前導倒數／<span class="mono">playing</span> 播放中／<span class="mono">paused</span> 暫停；<span class="mono">vt</span> 當下影片秒數。歌曲播放中整首都記：歌曲一開始 log 就開始（不等第一擊）。App 0.7.0 以前沒有 mode，整筆都是節奏循環。</p>
     <p class="hint">各功能的 <span class="mono">hits</span>（App 0.7.0 起，每個功能都記，<span class="mono">strikes</span>／<span class="mono">adapt</span>／<span class="mono">frames</span> 也是）：對應打法 <span class="mono">kind</span> = <span class="mono">zone</span>，<span class="mono">zone</span>（front／heel）、<span class="mono">sound</span>（響的音色），沒有 <span class="mono">g</span>／<span class="mono">step</span>／<span class="mono">beats</span>。歌曲多了 <span class="mono">song</span>（歌曲 id），<span class="mono">g</span> 是歌曲自己的 groove 名稱（A、B…；照譜打為 null、<span class="mono">kind</span> = <span class="mono">chart</span>、<span class="mono">step</span> = 第幾顆音符），<span class="mono">vt</span> 影片秒數，<span class="mono">res</span> 派發結果（<span class="mono">pre</span> 第一段前／<span class="mono">groove</span>／<span class="mono">loop</span> 打太快重複代表小節／<span class="mono">fill</span>／<span class="mono">fillEarly</span> fill 打太早不響／<span class="mono">hit</span> 照譜打打到／<span class="mono">limb</span> 部位不符／<span class="mono">exhausted</span> 譜面已打完），<span class="mono">dt</span> 打的時間 − 這一步的譜面時間（秒，負 = 比音樂早），<span class="mono">sec</span> 段落、<span class="mono">bar</span>／<span class="mono">beat</span> 譜上位置，<span class="mono">notes</span> 響的 MIDI 音高，<span class="mono">late</span> fill 打晚、補音已響。<span class="mono">auto: true</span>（<span class="mono">res</span> = <span class="mono">auto</span>，沒有 <span class="mono">src</span>）= 自由節奏 fill 沒打到、系統小聲補上的音：報表另外放（下載分析資料的 <span class="mono">autos</span>），不算手速與重合度。手速算所有功能的打擊，換功能處斷開；重合度只算有譜可對的打擊。</p>
     <p class="hint"><span class="mono">adapt</span>：adaptiveMonitor 與校準改門檻時的那一行訊息，<span class="mono">thr</span> = 改完後的門檻；<span class="mono">before</span> = log 開始前發生的（冷啟動、校準），<span class="mono">t</span> 為負。有 <span class="mono">strikes</span> 之後，log 從第一擊或第一下沒響的下擊開始，所以可能有沒有任何 <span class="mono">hits</span> 的 log（整段都打不響）。</p>
-    <p class="hint"><span class="mono">frames</span>（App 0.4.29 起）：每一幀的原始量，不切段、不過濾（<span class="mono">strikes</span> 會略過太小的晃動，這裡全部都有）。欄位見 <span class="mono">cols</span>（App 的 <span class="mono">FRAME_COLS</span>）：<span class="mono">t</span> 相對 log 開始的毫秒（log 開始前最多 5 秒的幀 <span class="mono">t</span> 為負）、<span class="mono">pf</span> 手的 PF、<span class="mono">sp</span> 本幀手速、<span class="mono">pk</span> 比對用的下擊段峰值手速、<span class="mono">ln</span> 判定線（也是重新武裝線）、<span class="mono">a</span> 已武裝、<span class="mono">h</span> 本幀觸發、<span class="mono">dy</span> 膝蓋下落量、<span class="mono">kh</span> 膝蓋本幀觸發、<span class="mono">sc</span> 肩寬（畫面座標，App 0.4.30 起）；L／R 為左右，手（膝）看不到為 null。目前只收進「下載分析資料」，報表頁不顯示。</p>
+    <p class="hint"><span class="mono">frames</span>（App 0.4.29 起）：每一幀的原始量，不切段、不過濾（<span class="mono">strikes</span> 會略過太小的晃動，這裡全部都有）。欄位見 <span class="mono">cols</span>（App 的 <span class="mono">FRAME_COLS</span>）：<span class="mono">t</span> 相對 log 開始的毫秒（log 開始前最多 5 秒的幀 <span class="mono">t</span> 為負）、<span class="mono">pf</span> 手的 PF、<span class="mono">sp</span> 本幀手速、<span class="mono">pk</span> 比對用的下擊段峰值手速、<span class="mono">ln</span> 判定線（也是重新武裝線）、<span class="mono">a</span> 已武裝、<span class="mono">h</span> 本幀觸發、<span class="mono">dy</span> 膝蓋下落量、<span class="mono">kh</span> 膝蓋本幀觸發、<span class="mono">sc</span> 肩寬（畫面座標，App 0.4.30 起）；App 0.7.2 起加 <span class="mono">sh</span> 手的速度門檻、<span class="mono">ok</span> 手的條件逐項達標、<span class="mono">kok</span> 膝的條件逐項達標（位元同 <span class="mono">strikes</span> 的 <span class="mono">tr.ok</span>，膝蓋觸發關閉為 null）；L／R 為左右，手（膝）看不到為 null。目前只收進「下載分析資料」，報表頁不顯示。</p>
     <p class="hint"><span class="mono">log_hide</span>／<span class="mono">log_unhide</span>：報表頁按「刪除／還原這筆 log」時加上的標記（以最後一筆為準）。資料不會真的移除，只是報表不顯示、總覽不計入。</p>
     <p class="hint"><span class="mono">table</span>：每個頁面送一次 App 當下的譜表，報表用它畫譜。<span class="mono">log_start.reason</span>：<span class="mono">initial</span> 開鏡頭後第一次選人／<span class="mono">lost</span> 追丟重選／<span class="mono">pick</span> 按「選擇玩家」。<span class="mono">log_end.reason</span>：<span class="mono">player_select</span>／<span class="mono">camera_off</span>／<span class="mono">page_unload</span>。什麼都沒打（連沒響的下擊都沒有）的 log 不送。<span class="mono">snapshot</span>：第一擊（<span class="mono">first</span>）、歸零後第一擊（<span class="mono">reset</span>）、log 結束（<span class="mono">end</span>）各拍一張，<span class="mono">t</span> = 相對 log 開始的毫秒，圖檔在伺服器的 <span class="mono">data/snapshots/</span>。</p>
     <p class="hint"><span class="mono">t</span>：相對 log 開始（第一擊 = 0）的毫秒。<span class="mono">g</span>／<span class="mono">step</span>：這一擊屬於哪段譜、第幾擊（0 起算，不含自動音）。<span class="mono">src</span>：L／R 手，LK／RK 膝蓋。<span class="mono">beats</span>：這一擊那一格的時值（拍，含後面的自動音與休止）。<span class="mono">seg</span>：換段第一擊。<span class="mono">reset</span>：停手歸零後的第一擊。<span class="mono">confirmed</span>：手速確認穩定後才為 true，之前的打擊在確認當下一次補送（標 false 的是確認前那一段）。</p>
@@ -714,8 +714,8 @@ function fmtTime(iso) { if (!iso) return "—"; const d = new Date(iso); return 
 const SNAPS_ENABLED = true;
 /** 單筆 log 的截圖要不要顯示（預設不顯示，按按鈕才出現；切換 log 時保留） */
 let showSnaps = false;
-// 「打擊偵測與動態門檻」區塊先不顯示（要呈現哪些還沒定）；strikes／adapt／frames 照樣收、照樣匯出分析檔。改 true 即恢復。
-const SHOW_STRIKE_SECTION = false;
+// 「打擊偵測與動態門檻」區塊（v0.2.1 起恢復顯示：單一下擊看整段軌跡與各條件逐幀達標）。false = 不顯示，資料照收照匯出。
+const SHOW_STRIKE_SECTION = true;
 /** 截圖那一排（按了才產生 img，沒按不會去載圖） */
 const snapStrip = (L) => L.snaps.map((sn, i) => `<button type="button" class="snap" data-i="${i}" title="點一下放大"><img src="${snapUrl(sn)}" alt="${esc(snapLabel(sn))}"><span>${esc(snapLabel(sn))}</span></button>`).join("");
 /** 照片放大（頁面內一層，不開新分頁：內嵌的 data: 圖 Chrome 不讓直接開） */
@@ -1266,7 +1266,7 @@ function renderDetail() {
 
 // ───────────── 打擊偵測與動態門檻（strikes／adapt，App 0.4.28 起） ─────────────
 // 每一下有響、沒響的下擊（App 的 poseEngine/strikeTracer.js）＋ adaptiveMonitor／校準的門檻調整。
-// 頁面上先不顯示（見 SHOW_STRIKE_SECTION）。
+// 顯示與否見 SHOW_STRIKE_SECTION。
 // 用來回頭調 poseEngine 的動態門檻：沒響的差在哪、有響的離線多遠、門檻什麼時候怎麼動。
 const HAND_REASON = { shallow: "沒打到線", slow: "太慢", cooldown: "冷卻中", unarmed: "未重新武裝" };
 const KNEE_REASON = { masked: "手擊遮罩", drop: "下落不夠", speed: "速度不夠", xy: "水平移動太多", dfr: "下降幀不足", cooldown: "冷卻中", unarmed: "未重新武裝", off: "膝蓋觸發關閉" };
@@ -1336,44 +1336,102 @@ function strikeChart(L, type, side) {
     ${dots}</svg>`;
 }
 
-/** 點開的那一下：完整過程（手：PF 與判定線、手速；膝：下落量與峰值速度） */
+/**
+ * 觸發條件逐項達標（App 0.7.2 起 tr.ok／frames 的 ok、kok 欄，位元相加；App 的 strikeTracer.js HAND_OK／KNEE_OK）。
+ * 觸發那一幀一定全部達標。
+ */
+const HAND_COND = [
+  { bit: 1, name: "PF 到線", tip: "PF ≤ 判定線（PF_HIT ＋ 寬容量 ＋ 提膝補償）" },
+  { bit: 2, name: "手速夠", tip: "下擊段峰值手速 ≥ 速度門檻" },
+  { bit: 4, name: "不在冷卻", tip: "距上一擊 ≥ COOLDOWN_MS" },
+  { bit: 8, name: "已武裝", tip: "上一擊後 PF 回到線之上過" },
+];
+const KNEE_COND = [
+  { bit: 1, name: "下落夠", tip: "下落量 ≥ windowDropHit" },
+  { bit: 2, name: "速度夠", tip: "下落 ≥ windowDropStrongHit，或峰值下降速度 ≥ peakSpeedHit" },
+  { bit: 4, name: "水平比", tip: "水平／垂直移動比 ≤ maxXyRatio" },
+  { bit: 8, name: "下降幀", tip: "下降幀比例 ≥ downFrameRatioHit" },
+  { bit: 16, name: "不在冷卻", tip: "距上一擊 ≥ cooldownMs" },
+  { bit: 32, name: "已武裝", tip: "下落回到 windowDropRelease 以下過" },
+  { bit: 64, name: "沒被遮罩", tip: "同側手沒有正在下擊或剛落手" },
+];
+
+/** 點開的那一下：完整過程（手：PF 與判定線、單幀／峰值手速；膝：下落量與峰值速度）＋ 逐幀各條件達標色條與數值表 */
 function strikeDetail(L) {
   const k = L.strikes[strikeOpen];
   if (!k || !k.tr || !k.tr.dt || !k.tr.dt.length) return `<p class="hint">點上面任一個點，這裡會畫出那一下的完整過程。</p>`;
-  const W = 900, H = 180, PL = 44, PR = 44, PT = 10, PB = 24;
+  const hand = k.type === "hand";
+  const W = 900, H = 180, PL = 76, PR = 44, PT = 10, PB = 24;
   const dt = k.tr.dt, n = dt.length, tMax = Math.max(dt[n - 1], 1);
-  const a = k.type === "hand" ? k.tr.pf : k.tr.dy;
-  const line = k.type === "hand" ? k.tr.line : dt.map(() => k.dropHit);
-  const b = k.type === "hand" ? k.tr.sp : k.tr.pk;
-  const bThr = k.type === "hand" ? k.spHit : k.pkHit;
-  const aMax = Math.max(0.05, ...a.filter((v) => v != null), ...line.filter((v) => v != null)) * 1.1;
-  const aMin = Math.min(0, ...a.filter((v) => v != null));
-  const bMax = Math.max(0.05, ...b.filter((v) => v != null), bThr ?? 0) * 1.1;
+  const a = hand ? k.tr.pf : k.tr.dy;
+  const line = hand ? k.tr.line : dt.map(() => k.dropHit);
+  const pk = k.tr.pk || null; // 手：下擊段峰值手速（App 0.7.2 起）；膝：峰值下降速度
+  const sp = hand ? k.tr.sp : null;
+  const thr = hand ? (k.tr.sh || dt.map(() => k.spHit)) : dt.map(() => k.pkHit);
+  const ok = Array.isArray(k.tr.ok) ? k.tr.ok : null;
+  const conds = hand ? HAND_COND : KNEE_COND;
+  const vals = (arr) => (arr || []).filter((v) => v != null);
+  const aMax = Math.max(0.05, ...vals(a), ...vals(line)) * 1.1;
+  const aMin = Math.min(0, ...vals(a));
+  const bMax = Math.max(0.05, ...vals(sp), ...vals(pk), ...vals(thr)) * 1.1;
   const X = (t) => PL + (t / tMax) * (W - PL - PR);
   const YA = (v) => PT + (1 - (v - aMin) / (aMax - aMin)) * (H - PT - PB);
   const YB = (v) => PT + (1 - v / bMax) * (H - PT - PB);
-  const pth = (arr, Y) => arr.map((v, i) => (v == null ? "" : `${i && arr[i - 1] != null ? "L" : "M"}${X(dt[i]).toFixed(1)},${Y(v).toFixed(1)}`)).join("");
-  const cross = a.findIndex((v, i) => v != null && line[i] != null && (k.type === "hand" ? v <= line[i] : v >= line[i]));
-  const aName = k.type === "hand" ? "PF（手到大腿線）" : "下落量（肩寬）";
-  const bName = k.type === "hand" ? "單幀手速" : "峰值下降速度";
+  const pth = (arr, Y) => (arr ? arr.map((v, i) => (v == null ? "" : `${i && arr[i - 1] != null ? "L" : "M"}${X(dt[i]).toFixed(1)},${Y(v).toFixed(1)}`)).join("") : "");
+  const cross = a.findIndex((v, i) => v != null && line[i] != null && (hand ? v <= line[i] : v >= line[i]));
+  const hitAt = k.hit && ok ? ok.findIndex((m) => m === (hand ? 15 : 127)) : -1;
+  const vline = (i, label) => `<line x1="${X(dt[i])}" x2="${X(dt[i])}" y1="${PT}" y2="${H - PB}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${X(dt[i]) + 4}" y="${PT + 10}" font-size="11" fill="var(--muted)">${label}</text>`;
+  const aName = hand ? "PF（手到大腿線）" : "下落量（肩寬）";
+  // 逐幀色條：一列一個條件，一格一幀（綠 = 達標、紅 = 沒達標），格寬到前後幀的中點
+  const RH = 16, SH = conds.length * RH + 4;
+  const edge = (i) => (i <= 0 ? X(0) : i >= n ? X(tMax) : X((dt[i - 1] + dt[i]) / 2));
+  const frameTip = (i) => {
+    const parts = [`<b>${dt[i]} ms</b>`];
+    if (hand) parts.push(`PF ${fmt3(a[i])}／判定線 ${fmt3(line[i])}`, `單幀手速 ${fmt3(sp?.[i])}・峰值手速 ${fmt3(pk?.[i])}／門檻 ${fmt3(thr[i])}`);
+    else parts.push(`下落 ${fmt3(a[i])}／${fmt3(k.dropHit)}・峰值速度 ${fmt3(pk?.[i])}／${fmt3(k.pkHit)}`, `水平比 ${fmt3(k.tr.xy?.[i])}／≤ ${fmt3(k.xyMax)}・下降幀 ${fmt3(k.tr.dfr?.[i])}／≥ ${fmt3(k.dfrHit)}`);
+    if (ok) parts.push(conds.map((c) => `${ok[i] & c.bit ? "✓" : "✗"} ${c.name}`).join("　"));
+    return parts.join("<br>");
+  };
+  const strip = ok ? `<svg viewBox="0 0 ${W} ${SH}" width="100%" style="max-width:${W}px;display:block">
+      ${conds.map((c, r) => `<text x="${PL - 6}" y="${r * RH + RH - 4}" text-anchor="end" font-size="11" fill="var(--fg2)" data-tip="${esc(c.tip)}" style="cursor:help">${c.name}</text>
+        ${ok.map((m, i) => (m == null ? "" : `<rect x="${edge(i).toFixed(1)}" y="${r * RH + 2}" width="${Math.max(1, edge(i + 1) - edge(i) - 1).toFixed(1)}" height="${RH - 4}" rx="2" fill="${m & c.bit ? "var(--good)" : "var(--bad)"}" fill-opacity="${m & c.bit ? 0.55 : 0.8}" data-tip="${esc(frameTip(i))}"/>`)).join("")}`).join("")}
+      ${hitAt >= 0 ? `<line x1="${X(dt[hitAt])}" x2="${X(dt[hitAt])}" y1="0" y2="${SH}" stroke="var(--fg)" stroke-width="1.5"/>` : ""}
+    </svg>` : `<p class="hint">這一下沒有逐項達標資料（App 0.7.2 以前的紀錄沒有）。</p>`;
+  // 逐幀數值表
+  const head = hand
+    ? ["ms", "PF", "判定線", "單幀手速", "峰值手速", "速度門檻"]
+    : ["ms", "下落", "峰值速度", "水平比", "下降幀"];
+  const cell = (m, c) => (m == null ? "—" : m & c.bit ? `<span style="color:var(--good)">✓</span>` : `<span style="color:var(--bad)">✗</span>`);
+  const rows = dt.map((t, i) => {
+    const v = hand ? [t, fmt3(a[i]), fmt3(line[i]), fmt3(sp?.[i]), fmt3(pk?.[i]), fmt3(thr[i])] : [t, fmt3(a[i]), fmt3(pk?.[i]), fmt3(k.tr.xy?.[i]), fmt3(k.tr.dfr?.[i])];
+    return `<tr${i === hitAt ? ' class="sel"' : ""}>${v.map((x) => `<td class="r num">${x}</td>`).join("")}${ok ? conds.map((c) => `<td class="r">${cell(ok[i], c)}</td>`).join("") : ""}</tr>`;
+  }).join("");
+  const table = `<details style="margin-top:8px"><summary>逐幀數值（${n} 幀）</summary><div class="scroll"><table><thead><tr>${head.map((h) => `<th class="r">${h}</th>`).join("")}${ok ? conds.map((c) => `<th class="r" title="${esc(c.tip)}">${c.name}</th>`).join("") : ""}</tr></thead><tbody>${rows}</tbody></table></div></details>`;
   return `<div class="legend">
       <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--fg)" stroke-width="2"/></svg>${aName}（左軸）</span>
-      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="2"/></svg>${k.type === "hand" ? "判定線（PF_HIT + 寬容量 + 提膝補償）" : "windowDropHit"}</span>
-      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-width="2"/></svg>${bName}（右軸）</span>
-      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.5"/></svg>${k.type === "hand" ? "速度門檻（比對下擊段峰值）" : "peakSpeedHit"}</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="2"/></svg>${hand ? "判定線（PF_HIT + 寬容量 + 提膝補償）" : "windowDropHit"}</span>
+      ${hand ? `<span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-width="1.2" opacity=".45"/></svg>單幀手速（右軸）</span>` : ""}
+      ${pk ? `<span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-width="2"/></svg>${hand ? "下擊段峰值手速（比對用）" : "峰值下降速度"}（右軸）</span>` : ""}
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.5"/></svg>${hand ? "速度門檻" : "peakSpeedHit"}</span>
     </div>
     <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block">
       <text x="${PL - 6}" y="${YA(aMax / 1.1) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+(aMax / 1.1).toFixed(3)}</text>
       <text x="${PL - 6}" y="${YA(aMin) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+aMin.toFixed(3)}</text>
       <text x="${W - PR + 6}" y="${YB(bMax / 1.1) + 4}" font-size="11" fill="var(--s2)">${+(bMax / 1.1).toFixed(2)}</text>
       <text x="${PL}" y="${H - 6}" font-size="11" fill="var(--muted)">0 ms</text><text x="${W - PR}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--muted)">${tMax} ms</text>
-      ${cross >= 0 ? `<line x1="${X(dt[cross])}" x2="${X(dt[cross])}" y1="${PT}" y2="${H - PB}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${X(dt[cross]) + 4}" y="${PT + 10}" font-size="11" fill="var(--muted)">${k.type === "hand" ? "到線" : "達門檻"}</text>` : ""}
-      ${bThr != null ? `<line x1="${PL}" x2="${W - PR}" y1="${YB(bThr)}" y2="${YB(bThr)}" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.2"/>` : ""}
-      <path d="${pth(b, YB)}" fill="none" stroke="var(--s2)" stroke-width="1.5" opacity=".8"/>
+      ${cross >= 0 && cross !== hitAt ? vline(cross, hand ? "到線" : "達門檻") : ""}
+      ${hitAt >= 0 ? `<line x1="${X(dt[hitAt])}" x2="${X(dt[hitAt])}" y1="${PT}" y2="${H - PB}" stroke="var(--fg)" stroke-width="1.5"/><text x="${X(dt[hitAt]) + 4}" y="${PT + 22}" font-size="11" fill="var(--fg)">觸發</text>` : ""}
+      <path d="${pth(thr, YB)}" fill="none" stroke="var(--s2)" stroke-dasharray="4 3" stroke-width="1.2"/>
+      ${sp ? `<path d="${pth(sp, YB)}" fill="none" stroke="var(--s2)" stroke-width="1.2" opacity=".45"/>` : ""}
+      <path d="${pth(pk, YB)}" fill="none" stroke="var(--s2)" stroke-width="2" opacity=".9"/>
       <path d="${pth(line, YA)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
       <path d="${pth(a, YA)}" fill="none" stroke="var(--fg)" stroke-width="2"/>
       ${a.map((v, i) => (v == null ? "" : `<circle cx="${X(dt[i])}" cy="${YA(v)}" r="2.5" fill="var(--fg)"/>`)).join("")}
+      ${dt.map((t, i) => `<rect x="${edge(i).toFixed(1)}" y="${PT}" width="${Math.max(1, edge(i + 1) - edge(i)).toFixed(1)}" height="${H - PT - PB}" fill="transparent" data-tip="${esc(frameTip(i))}"/>`).join("")}
     </svg>
+    ${ok ? `<div class="hint" style="margin:4px 0 2px">各條件逐幀有沒有達標（綠 = 達標、紅 = 沒有；${hand ? "四項" : "七項"}同時達標才觸發，滑過看那一幀的數值）</div>` : ""}
+    ${strip}
+    ${table}
     <p class="hint">${strikeTip(k).replace("・點一下看完整過程", "")}</p>`;
 }
 
@@ -1417,6 +1475,7 @@ function bindStrikes(L) {
     strikeOpen = +c.dataset.si;
     box.querySelectorAll("[data-si]").forEach((n) => { const on = +n.dataset.si === strikeOpen; n.setAttribute("r", on ? 6 : 4); n.setAttribute("stroke", on ? "var(--fg)" : "none"); });
     $("strikeDetail").innerHTML = strikeDetail(L);
+    bindTips($("strikeDetail"));
   });
 }
 
@@ -1476,7 +1535,7 @@ function exportAnalysis() {
     version: 1,
     exportedAt: new Date().toISOString(),
     source: $("srcMsg").textContent,
-    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；modes = 每一段是什麼功能（App 0.7.0 起：mode groove 節奏循環／mapping 對應打法／song 歌曲，song 歌曲 id、title 歌名、play 玩法 grooveSong 自由節奏／chart 照譜打／part 分部、state 狀態 waiting／countIn／playing／paused，t 起點）；hits = 玩家的每一擊（所有功能；歌曲多 song、vt 影片秒數、res 派發結果、dt 打的時間 − 譜面時間（秒）、sec 段落、bar／beat 譜上位置、notes 響的 MIDI 音高；對應打法 kind zone、zone、sound）；autos = 歌曲自由節奏 fill 沒打到、系統補的音（欄位同 hits，沒有 src）；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr；frames = 逐幀原始量（cols 為欄位、rows 一列一幀，第 0 欄 t；App 0.4.29 起）",
+    note: "不含已刪除的 log 與截圖。t = 相對 log 開始的毫秒；modes = 每一段是什麼功能（App 0.7.0 起：mode groove 節奏循環／mapping 對應打法／song 歌曲，song 歌曲 id、title 歌名、play 玩法 grooveSong 自由節奏／chart 照譜打／part 分部、state 狀態 waiting／countIn／playing／paused，t 起點）；hits = 玩家的每一擊（所有功能；歌曲多 song、vt 影片秒數、res 派發結果、dt 打的時間 − 譜面時間（秒）、sec 段落、bar／beat 譜上位置、notes 響的 MIDI 音高；對應打法 kind zone、zone、sound）；autos = 歌曲自由節奏 fill 沒打到、系統補的音（欄位同 hits，沒有 src）；strikes = 每一下有響、沒響的下擊（hit / reason）與當時的動態門檻、過程軌跡 tr（App 0.7.2 起手 tr 含 pk 下擊段峰值手速、sh 速度門檻、ok 各條件逐項達標：位元 1 PF 到線／2 手速夠／4 不在冷卻／8 已武裝，15 = 觸發；膝 tr 含 xy、dfr、ok：1 下落／2 速度／4 水平比／8 下降幀／16 不在冷卻／32 已武裝／64 沒被遮罩，127 = 觸發）；adapts = adaptiveMonitor／校準的門檻調整與調整後的門檻 thr；frames = 逐幀原始量（cols 為欄位、rows 一列一幀，第 0 欄 t；App 0.4.29 起；App 0.7.2 起多 sh 速度門檻、ok／kok 手／膝條件逐項達標，位元同 strikes 的 tr.ok）",
     table: table && { app: table.app, grooves: table.grooves, fills: table.fills },
     logs: LOGS.map((L) => ({
       id: L.id, session: L.session, app: L.app, start: L.start, endReason: L.endReason, dur: L.dur, confirmed: L.confirmed,

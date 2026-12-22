@@ -221,7 +221,7 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 {"session":"…","event":"log_end","log":"…","reason":"player_select","hits":96,"strikes":130,"frames":1830,"dur":61234}
 {"session":"…","event":"snapshot","log":"…","tag":"first","t":0,"file":"…_0_first.jpg"}
 {"session":"report-…","event":"log_hide","log":"…"}</pre>
-    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡，一幀一個值（<span class="mono">dt</span> 相對這一下開始的毫秒；手 <span class="mono">pf</span>／<span class="mono">sp</span> 單幀手速／<span class="mono">line</span> 判定線，App 0.7.2 起加 <span class="mono">pk</span> 下擊段峰值手速（比對用）、<span class="mono">sh</span> 速度門檻、<span class="mono">ok</span> 各條件逐項達標；膝 <span class="mono">dy</span>／<span class="mono">pk</span>，App 0.7.2 起加 <span class="mono">xy</span>、<span class="mono">dfr</span>、<span class="mono">ok</span>）。<span class="mono">ok</span> 是位元相加：手 1 PF 到線／2 手速夠／4 不在冷卻／8 已武裝（15 = 全部達標 = 觸發）；膝 1 下落夠／2 速度夠／4 水平比／8 下降幀／16 不在冷卻／32 已武裝／64 沒被手擊遮罩（127 = 觸發）。膝蓋觸發關著時（App 0.7.3 起）也記：<span class="mono">off: true</span>、<span class="mono">hit</span> 一定 false，照同樣條件模擬「開著的話」，會響的 <span class="mono">would: true</span>、<span class="mono">reason</span> = <span class="mono">off</span>，不會響的照樣給卡在哪。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。每個功能都記（App 0.7.0 前只記節奏循環）。</p>
+    <p class="hint"><span class="mono">strikes</span>（App 0.4.28 起）：每一下打擊的過程，有響、沒響都記，給調 poseEngine 動態門檻用（App 的 <span class="mono">src/poseEngine/strikeTracer.js</span>）。手：一下 = PF 從高點往下、到谷底後回升；<span class="mono">trough</span> 谷底 PF、<span class="mono">line</span> 判定線（<span class="mono">base</span> = PF_HIT ＋ 寬容量 ＋ 提膝補償 <span class="mono">adj</span>）、<span class="mono">gap</span> = 谷底 − 判定線（≤ 0 = 有打到線）、<span class="mono">spPk</span> 下擊段峰值手速、<span class="mono">spHit</span> 速度門檻（App 0.4.30 起單位為肩寬／秒，之前是畫面座標／秒，數值約為現在的 0.2 倍，跨版本不能直接比）。沒響的 <span class="mono">reason</span>：<span class="mono">shallow</span> 沒打到線／<span class="mono">slow</span> 太慢／<span class="mono">cooldown</span> 冷卻中／<span class="mono">unarmed</span> 未重新武裝。膝：一下 = 下落達 windowDropHit 七成起、回到 windowDropRelease 以下止；<span class="mono">reason</span>：<span class="mono">masked</span> 手擊遮罩／<span class="mono">drop</span>／<span class="mono">speed</span>／<span class="mono">xy</span>／<span class="mono">dfr</span>／<span class="mono">cooldown</span>／<span class="mono">unarmed</span>。<span class="mono">tr</span> = 過程軌跡，一幀一個值（<span class="mono">dt</span> 相對這一下開始的毫秒；手 <span class="mono">pf</span>／<span class="mono">sp</span> 單幀手速／<span class="mono">line</span> 判定線，App 0.7.2 起加 <span class="mono">pk</span> 下擊段峰值手速（比對用）、<span class="mono">sh</span> 速度門檻、<span class="mono">ok</span> 各條件逐項達標；膝 <span class="mono">dy</span>／<span class="mono">pk</span>，App 0.7.2 起加 <span class="mono">xy</span>、<span class="mono">dfr</span>、<span class="mono">ok</span>）。<span class="mono">ok</span> 是位元相加：手 1 PF 到線／2 手速夠／4 不在冷卻／8 已武裝（15 = 全部達標 = 觸發）；膝 1 下落夠／2 速度夠／4 水平比／8 下降幀／16 不在冷卻／32 已武裝／64 沒被手擊遮罩（127 = 觸發）。膝蓋觸發關著時（App 0.7.3 起）也記：<span class="mono">off: true</span>、<span class="mono">hit</span> 一定 false，照同樣條件模擬「開著的話」，會響的 <span class="mono">would: true</span>、<span class="mono">reason</span> = <span class="mono">off</span>，不會響的照樣給卡在哪。<span class="mono">prof</span>：<span class="mono">default</span> 冷啟動預設／<span class="mono">calib</span> 正式校準。<span class="mono">lost</span>：過程中手（膝）看不到。<span class="mono">cut</span>（App 0.7.4 起）：這一下拖太久（超過約 1.5 秒），在觸發那一幀（沒響則谷底）被切掉之前先收尾，後面的部分算下一段；App 0.7.3 以前遇到這種情況會把觸發位置記錯（時間、谷底、手速變成後面停手那段的值），也可能漏掉手往上抬時觸發的那一下。每個功能都記（App 0.7.0 前只記節奏循環）。</p>
     <p class="hint"><span class="mono">mode</span>（App 0.7.0 起）：這一段是什麼功能。<span class="mono">{"event":"mode","log","t","mode":"groove"|"mapping"|"song","song","title","play","state","vt"}</span>；log 開始時送一個（<span class="mono">t</span> = 0），之後換功能或歌曲狀態變了再送。<span class="mono">mode</span>：<span class="mono">groove</span> 節奏循環／<span class="mono">mapping</span> 對應打法／<span class="mono">song</span> 歌曲；<span class="mono">play</span>：<span class="mono">grooveSong</span> 自由節奏／<span class="mono">chart</span> 照譜打／<span class="mono">part</span> 分部；<span class="mono">state</span>：<span class="mono">waiting</span> 等待姿態／<span class="mono">countIn</span> 前導倒數／<span class="mono">playing</span> 播放中／<span class="mono">paused</span> 暫停；<span class="mono">vt</span> 當下影片秒數。歌曲播放中整首都記：歌曲一開始 log 就開始（不等第一擊）。App 0.7.0 以前沒有 mode，整筆都是節奏循環。</p>
     <p class="hint">各功能的 <span class="mono">hits</span>（App 0.7.0 起，每個功能都記，<span class="mono">strikes</span>／<span class="mono">adapt</span>／<span class="mono">frames</span> 也是）：對應打法 <span class="mono">kind</span> = <span class="mono">zone</span>，<span class="mono">zone</span>（front／heel）、<span class="mono">sound</span>（響的音色），沒有 <span class="mono">g</span>／<span class="mono">step</span>／<span class="mono">beats</span>。歌曲多了 <span class="mono">song</span>（歌曲 id），<span class="mono">g</span> 是歌曲自己的 groove 名稱（A、B…；照譜打為 null、<span class="mono">kind</span> = <span class="mono">chart</span>、<span class="mono">step</span> = 第幾顆音符），<span class="mono">vt</span> 影片秒數，<span class="mono">res</span> 派發結果（<span class="mono">pre</span> 第一段前／<span class="mono">groove</span>／<span class="mono">loop</span> 打太快重複代表小節／<span class="mono">fill</span>／<span class="mono">fillEarly</span> fill 打太早不響／<span class="mono">hit</span> 照譜打打到／<span class="mono">limb</span> 部位不符／<span class="mono">exhausted</span> 譜面已打完），<span class="mono">dt</span> 打的時間 − 這一步的譜面時間（秒，負 = 比音樂早），<span class="mono">sec</span> 段落、<span class="mono">bar</span>／<span class="mono">beat</span> 譜上位置，<span class="mono">notes</span> 響的 MIDI 音高，<span class="mono">late</span> fill 打晚、補音已響。<span class="mono">auto: true</span>（<span class="mono">res</span> = <span class="mono">auto</span>，沒有 <span class="mono">src</span>）= 自由節奏 fill 沒打到、系統小聲補上的音：報表另外放（下載分析資料的 <span class="mono">autos</span>），不算手速與重合度。手速算所有功能的打擊，換功能處斷開；重合度只算有譜可對的打擊。</p>
     <p class="hint"><span class="mono">adapt</span>：adaptiveMonitor 與校準改門檻時的那一行訊息，<span class="mono">thr</span> = 改完後的門檻；<span class="mono">before</span> = log 開始前發生的（冷啟動、校準），<span class="mono">t</span> 為負。有 <span class="mono">strikes</span> 之後，log 從第一擊或第一下沒響的下擊開始，所以可能有沒有任何 <span class="mono">hits</span> 的 log（整段都打不響）。</p>
@@ -1385,50 +1385,101 @@ function getStrikeView(L) {
   if (!strikeView || strikeView.log !== L.id) { const [a, b] = strikeFullRange(L); strikeView = { log: L.id, t0: a, t1: b }; }
   return strikeView;
 }
-/** 各部位時間軸的尺寸（縮放換算游標位置也用） */
-const SC = { W: 900, H: 170, PL: 44, PR: 10, PT: 10, PB: 24 };
+/** 各部位時間軸的尺寸（縮放換算游標位置也用）：上方一列「實際響」標記、上格（PF／下落）、下格（速度） */
+const SC = { W: 900, PL: 52, PR: 10, MK: 16, HA: 120, GAP: 18, HB: 84, PB: 22 };
+SC.H = SC.MK + SC.HA + SC.GAP + SC.HB + SC.PB;
 
 /**
- * 一個部位的時間軸：每一下一個點（有響綠、沒響依卡點上色，膝蓋觸發關閉為空心），y = 手：谷底 PF／膝：下落量；
- * 實線 = 當時的判定線（手含寬容量與提膝補償，膝 = windowDropHit），虛線 = 手的 PF_HIT 本身；
- * 直的虛線 = 門檻調整（滑過看內容）。範圍 = strikeView（四個部位同步縮放、平移）。
+ * 門檻的階梯線：events = [{ t, v }]（門檻調整事件的 thr、每一下記下的門檻），照時間排，
+ * 每個值一直維持到下一個事件（門檻只在調整時跳，不是兩下之間的斜線），最後一段延伸到 tEnd。
+ */
+function stepPath(events, X, Y, tEnd) {
+  const ev = events.filter((e) => e.v != null && isFinite(e.v)).sort((a, b) => a.t - b.t);
+  if (!ev.length) return "";
+  let d = `M${X(ev[0].t).toFixed(1)},${Y(ev[0].v).toFixed(1)}`;
+  for (let i = 1; i < ev.length; i++) d += `H${X(ev[i].t).toFixed(1)}V${Y(ev[i].v).toFixed(1)}`;
+  return d + `H${X(Math.max(tEnd, ev[ev.length - 1].t)).toFixed(1)}`;
+}
+
+/**
+ * 一個部位的時間軸（一張圖上下兩格，共用時間軸）：
+ *   上格  手：谷底 PF vs 判定線（點在線「下」= 到線）／膝：下落量 vs windowDropHit（點在線「上」= 夠）
+ *   下格  手：下擊段峰值手速 vs 速度門檻／膝：峰值下降速度 vs peakSpeedHit（點在線「上」= 夠快）
+ * 每一下在上下兩格各一個點（同色：有響綠、沒響依卡點，膝蓋觸發關閉為空心）。
+ * 門檻畫成階梯線：只在門檻調整（黃色直虛線）時跳。手的判定線 = PF_HIT ＋ 寬容量；
+ * 提膝補償每一下不同，有補償的那一下在點旁邊畫一小段短橫 = 它實際比的線。
+ * 最上面的 ▼ = hits 裡實際響的時間（對照點有沒有對上）。範圍 = strikeView（四個部位同步縮放、平移）。
  */
 function strikeChart(L, type, side) {
+  const hand = type === "hand";
   const idx = L.strikes.map((k, i) => [k, i]).filter(([k]) => k.type === type && k.side === side);
   if (!idx.length) return "";
-  const { W, H, PL, PR, PT, PB } = SC;
-  const v = getStrikeView(L), span = v.t1 - v.t0;
-  const yv = (k) => (type === "hand" ? k.trough : k.dy), lv = (k) => (type === "hand" ? k.line : k.dropHit);
-  const yMax = Math.max(0.05, ...idx.map(([k]) => yv(k) ?? 0), ...idx.map(([k]) => lv(k) ?? 0)) * 1.1;
-  const yMin = Math.min(0, ...idx.map(([k]) => yv(k) ?? 0));
+  const { W, H, PL, PR, MK, HA, GAP, HB } = SC;
+  const v = getStrikeView(L), span = v.t1 - v.t0, tEnd = strikeFullRange(L)[1];
   const X = (t) => PL + ((t - v.t0) / span) * (W - PL - PR);
-  const Y = (val) => PT + (1 - (val - yMin) / (yMax - yMin)) * (H - PT - PB);
-  const path = (get) => idx.filter(([k]) => get(k) != null).map(([k], j) => `${j ? "L" : "M"}${X(k.t).toFixed(1)},${Y(get(k)).toFixed(1)}`).join("");
-  const step = niceStep((yMax - yMin) / 4);
+  const inView = (t) => t >= v.t0 && t <= v.t1;
+  const aTop = MK, aBot = MK + HA, bTop = aBot + GAP, bBot = bTop + HB;
+  // 上格的值與門檻
+  const yA = (k) => (hand ? k.trough : k.dy);
+  const slack = hand ? (med(idx.map(([k]) => (k.line != null && k.base != null ? k.line - k.base - (k.adj ?? 0) : null))) ?? 0.05) : 0;
+  const thrA = (o) => (hand ? (o?.base != null ? o.base + slack : null) : o?.dropHit ?? null);
+  const evA = [
+    ...L.adapts.map((a) => ({ t: a.t, v: thrA(a.thr?.[hand ? "hand" : "knee"]?.[side]) })),
+    ...idx.map(([k]) => ({ t: k.t, v: hand ? thrA(k) : k.dropHit })),
+  ];
+  // 下格的值與門檻（膝的 peakSpeedHit 不在門檻調整事件裡，只有每一下記的）
+  const yB = (k) => (hand ? k.spPk : k.pk);
+  const evB = [
+    ...(hand ? L.adapts.map((a) => ({ t: a.t, v: a.thr?.hand?.[side]?.spHit ?? null })) : []),
+    ...idx.map(([k]) => ({ t: k.t, v: hand ? k.spHit : k.pkHit })),
+  ];
+  const vals = (arr) => arr.filter((x) => x != null && isFinite(x));
+  const aMax = Math.max(0.05, ...vals(idx.map(([k]) => yA(k))), ...vals(evA.map((e) => e.v)), ...vals(idx.map(([k]) => k.line))) * 1.1;
+  const aMin = Math.min(0, ...vals(idx.map(([k]) => yA(k))));
+  const bMax = Math.max(0.5, ...vals(idx.map(([k]) => yB(k))), ...vals(evB.map((e) => e.v))) * 1.1;
+  const YA = (x) => aTop + (1 - (x - aMin) / (aMax - aMin)) * HA;
+  const YB = (x) => bTop + (1 - x / bMax) * HB;
+  // 格線、刻度
   let grid = "";
-  for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) grid += `<line x1="${PL}" x2="${W - PR}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${PL - 6}" y="${Y(y) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+y.toFixed(3)}</text>`;
+  const sa = niceStep((aMax - aMin) / 3);
+  for (let y = Math.ceil(aMin / sa) * sa; y <= aMax; y += sa) grid += `<line x1="${PL}" x2="${W - PR}" y1="${YA(y)}" y2="${YA(y)}" stroke="var(--line)"/><text x="${PL - 6}" y="${YA(y) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+y.toFixed(3)}</text>`;
+  const sb = niceStep(bMax / 3);
+  for (let y = 0; y <= bMax; y += sb) grid += `<line x1="${PL}" x2="${W - PR}" y1="${YB(y)}" y2="${YB(y)}" stroke="var(--line)"/><text x="${PL - 6}" y="${YB(y) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+y.toFixed(2)}</text>`;
   const tStep = niceStep(span / 1000 / 8);
   for (let s = Math.ceil(v.t0 / 1000 / tStep) * tStep; s <= v.t1 / 1000; s += tStep) grid += `<text x="${X(s * 1000)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">${+s.toFixed(2)}s</text>`;
-  const inView = (t) => t >= v.t0 && t <= v.t1;
+  // 每格左上角的讀法
+  const labA = hand ? "谷底 PF：點在藍線下 = 到線" : "下落量：點在藍線上 = 下落夠";
+  const labB = hand ? "峰值手速：點在藍線上 = 夠快" : "峰值下降速度：點在藍線上 = 夠快（下落達 strong 時不看）";
+  const labels = `<text x="${PL + 4}" y="${aTop + 11}" font-size="11" fill="var(--fg2)">${labA}</text><text x="${PL + 4}" y="${bTop + 11}" font-size="11" fill="var(--fg2)">${labB}</text>`;
+  // 門檻調整（兩格一起）
   const adapts = L.adapts.filter((a) => a.t >= 0 && inView(a.t)).map((a) => {
     const tip = esc(`<b>第 ${(a.t / 1000).toFixed(1)} 秒・${esc(a.source)}</b><br>${esc(a.text)}`);
-    return `<line x1="${X(a.t)}" x2="${X(a.t)}" y1="${PT}" y2="${H - PB}" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5"/><line x1="${X(a.t)}" x2="${X(a.t)}" y1="${PT}" y2="${H - PB}" stroke="transparent" stroke-width="8" data-tip="${tip}" style="cursor:help"/>`;
+    return `<line x1="${X(a.t)}" x2="${X(a.t)}" y1="${aTop}" y2="${bBot}" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5"/><line x1="${X(a.t)}" x2="${X(a.t)}" y1="${aTop}" y2="${bBot}" stroke="transparent" stroke-width="8" data-tip="${tip}" style="cursor:help"/>`;
   }).join("");
-  const dots = idx.filter(([k]) => yv(k) != null && inView(k.t)).map(([k, i]) => strikeDot(k, i, X(k.t), Y(yv(k)))).join("");
+  // 實際響的時間（hits）
+  const src = hand ? side : side + "K";
+  const marks = (L.hits || []).filter((h) => h.src === src && h.t != null && inView(h.t)).map((h) => {
+    const x = X(h.t);
+    return `<path d="M${(x - 5).toFixed(1)},2L${(x + 5).toFixed(1)},2L${x.toFixed(1)},11Z" fill="var(--fg)" data-tip="${esc(`第 ${(h.t / 1000).toFixed(2)} 秒・實際響了（hits）`)}"/>`;
+  }).join("");
+  // 提膝補償後實際比的線（短橫）
+  const ticks = hand ? idx.filter(([k]) => inView(k.t) && k.line != null && Math.abs(k.adj ?? 0) >= 0.005).map(([k]) => `<line x1="${(X(k.t) - 8).toFixed(1)}" x2="${(X(k.t) + 8).toFixed(1)}" y1="${YA(k.line).toFixed(1)}" y2="${YA(k.line).toFixed(1)}" stroke="var(--s1)" stroke-width="2.5"/>`).join("") : "";
+  const shown = idx.filter(([k]) => inView(k.t));
+  const dotsA = shown.filter(([k]) => yA(k) != null).map(([k, i]) => strikeDot(k, i, X(k.t), YA(yA(k)))).join("");
+  const dotsB = shown.filter(([k]) => yB(k) != null).map(([k, i]) => strikeDot(k, i, X(k.t), YB(Math.min(bMax, yB(k))))).join("");
   const clip = `sclip-${type}${side}`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;cursor:grab" class="strikeSvg">
     <defs><clipPath id="${clip}"><rect x="${PL - 6}" y="0" width="${W - PL - PR + 12}" height="${H}"/></clipPath></defs>
-    ${grid}<g clip-path="url(#${clip})">${adapts}
-    ${type === "hand" ? `<path d="${path((k) => k.base)}" fill="none" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.2"/>` : ""}
-    <path d="${path(lv)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
-    ${dots}</g></svg>`;
+    ${grid}${labels}<g clip-path="url(#${clip})">${adapts}${marks}
+    <path d="${stepPath(evA, X, YA, tEnd)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
+    <path d="${stepPath(evB, X, YB, tEnd)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
+    ${ticks}${dotsA}${dotsB}</g></svg>`;
 }
 
 function strikeChartsHtml(L) {
   return ["hand|L", "hand|R", "knee|L", "knee|R"].map((key) => {
-    const [type, side] = key.split("|");
-    const c = strikeChart(L, type, side);
-    return c ? `<div><div class="hint" style="margin:6px 0 2px">${PART[key]}・y = ${type === "hand" ? "谷底 PF（越低越貼大腿）" : "下落量（肩寬）"}</div>${c}</div>` : "";
+    const c = strikeChart(L, ...key.split("|"));
+    return c ? `<div><div style="margin:10px 0 2px;font-weight:700;font-size:13px">${PART[key]}</div>${c}</div>` : "";
   }).join("");
 }
 
@@ -1604,11 +1655,12 @@ function strikeSection(L) {
     ${hasKnee ? `<div class="legend" style="margin-top:4px">膝：${blockLegend("knee", hasOff)}</div>` : ""}
     <div id="strikeScatter">${strikeScattersHtml(L)}</div>
     <h3 style="font-size:14px">各部位時間軸</h3>
+    <p class="hint">每個部位上下兩格：上格看「到線」（手：谷底 PF 要在藍線下；膝：下落量要在藍線上），下格看「速度」（峰值速度要在藍線上）。同一下在上下格各一個點、顏色同上。兩格都過還沒響，是卡在冷卻或武裝（看點的顏色）。</p>
     <div class="legend">
-      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="2"/></svg>當時的判定線</span>
-      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--muted)" stroke-dasharray="5 4" stroke-width="1.5"/></svg>PF_HIT（不含寬容量、提膝補償）</span>
+      <span><svg width="18" height="10"><path d="M0,8H8V2H18" fill="none" stroke="var(--s1)" stroke-width="2"/></svg>門檻（只在門檻調整時跳）：手的判定線 = PF_HIT ＋ 寬容量</span>
+      <span><svg width="18" height="10"><line x1="3" y1="5" x2="15" y2="5" stroke="var(--s1)" stroke-width="2.5"/></svg>短橫 = 這一下含提膝補償後實際比的線</span>
       <span><svg width="18" height="10"><line x1="9" y1="0" x2="9" y2="10" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5"/></svg>門檻調整（滑過看內容）</span>
-      <span>點的顏色同上</span>
+      <span><svg width="12" height="10"><path d="M1,1L11,1L6,9Z" fill="var(--fg)"/></svg>實際響的時間（hits）</span>
     </div>
     <div class="spTools" id="strikeZoom" style="margin-top:6px"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="reset">重設</button><span class="hint">Ctrl＋滾輪縮放・拖曳平移・雙擊重設（四個部位一起動）</span></div>
     <div id="strikeCharts">${strikeChartsHtml(L)}</div>

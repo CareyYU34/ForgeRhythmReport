@@ -68,7 +68,8 @@ button:hover, .filebtn:hover { border-color: var(--accent); }
 .kpi .k { color: var(--fg2); font-size: 12px; }
 .kpi .v { font-family: var(--mono); font-size: 24px; font-weight: 600; }
 .kpi .n { color: var(--muted); font-size: 12px; }
-section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+/* ⚠ 欄寬要限制：預設的 auto 會被最寬的子元素（包在普通 div 裡的寬表格）撐開，整張卡片的內容一起超出右邊框 */
+section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; align-items: baseline; }
 .hint { color: var(--muted); font-size: 12px; max-width: 70ch; }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
@@ -1283,7 +1284,7 @@ const STRIKE_MIN_SPAN = 1000; // 最多放大到畫面寬 = 1 秒
 
 /**
  * 卡點：一幀（或一下）卡在哪一個觸發條件，照 App 判斷的順序取第一個沒過的
- * （手 = strikeTracer.js handBlock，膝 = kneeBlock）。顏色在散佈圖、時間軸、單一下擊圖共用。
+ * （手 = strikeTracer.js handBlock，膝 = kneeBlock）。顏色在時間軸、單一下擊圖共用。
  * bit = App 0.7.2 起 tr.ok 的位元（HAND_OK／KNEE_OK）。
  */
 const HAND_BLOCK = [
@@ -1380,13 +1381,13 @@ function strikeTip(k) {
   return `${head}<br>${body}<br><span style="opacity:.7">${k.prof === "calib" ? "正式校準" : "預設 profile（冷啟動）"}・點一下看完整過程</span>`;
 }
 
-const strikeFullRange = (L) => [Math.min(0, ...L.strikes.map((k) => k.t)), Math.max(L.dur || 0, ...L.strikes.map((k) => k.t), 1000)];
+const strikeFullRange = (L) => [Math.min(0, ...L.strikes.map((k) => k.t)), Math.max(L.dur || 0, ...L.strikes.map((k) => k.t), L.frameRows.length ? +L.frameRows[L.frameRows.length - 1][0] : 0, 1000)];
 function getStrikeView(L) {
   if (!strikeView || strikeView.log !== L.id) { const [a, b] = strikeFullRange(L); strikeView = { log: L.id, t0: a, t1: b }; }
   return strikeView;
 }
-/** 各部位時間軸的尺寸（縮放換算游標位置也用）：上方一列「實際響」標記、上格（PF／下落）、下格（速度） */
-const SC = { W: 900, PL: 52, PR: 10, MK: 16, HA: 120, GAP: 18, HB: 84, PB: 22 };
+/** 各部位時間軸的尺寸（縮放換算游標位置也用）：上格（PF／下落）、下格（速度）；左邊留縱軸標題 */
+const SC = { W: 900, PL: 66, PR: 10, MK: 6, HA: 120, GAP: 18, HB: 84, PB: 22 };
 SC.H = SC.MK + SC.HA + SC.GAP + SC.HB + SC.PB;
 
 /**
@@ -1402,44 +1403,104 @@ function stepPath(events, X, Y, tEnd) {
 }
 
 /**
- * 一個部位的時間軸（一張圖上下兩格，共用時間軸）：
- *   上格  手：谷底 PF vs 判定線（點在線「下」= 到線）／膝：下落量 vs windowDropHit（點在線「上」= 夠）
- *   下格  手：下擊段峰值手速 vs 速度門檻／膝：峰值下降速度 vs peakSpeedHit（點在線「上」= 夠快）
- * 每一下在上下兩格各一個點（同色：有響綠、沒響依卡點，膝蓋觸發關閉為空心）。
- * 門檻畫成階梯線：只在門檻調整（黃色直虛線）時跳。手的判定線 = PF_HIT ＋ 寬容量；
- * 提膝補償每一下不同，有補償的那一下在點旁邊畫一小段短橫 = 它實際比的線。
- * 最上面的 ▼ = hits 裡實際響的時間（對照點有沒有對上）。範圍 = strikeView（四個部位同步縮放、平移）。
+ * 一個部位的逐幀資料（frames 事件，App 0.4.29 起），每筆 log 每個部位算一次後快取。
+ *   a    上格的值（手 PF／膝 下落量）      thr  手的判定線（PF_HIT ＋ 寬容量 ＋ 提膝補償，逐幀）
+ *   pk   手的下擊段峰值手速               sp   手的單幀手速        sh  手的速度門檻（App 0.7.2 起）
+ *   blk  這一幀的卡點（ok 位元，App 0.7.2 起；沒有就只看本幀有沒有觸發）  trig 這一幀觸發（膝蓋觸發關閉時 = 開著會觸發）
+ *   aMax 上格值的 98% 分位（範圍另外以門檻封頂，見 strikeChart）
+ * 這個部位完全沒有值回傳 null。
+ */
+const FRAME_CACHE = new WeakMap();
+function partFrames(L, type, side) {
+  if (!L.frameCols || !L.frameRows.length) return null;
+  let m = FRAME_CACHE.get(L);
+  if (!m) FRAME_CACHE.set(L, (m = {}));
+  const key = type + side;
+  if (key in m) return m[key];
+  const hand = type === "hand";
+  const ci = (n) => L.frameCols.indexOf(n + side);
+  const ia = ci(hand ? "pf" : "dy");
+  if (ia < 0 || !L.frameRows.some((r) => r[ia] != null)) return (m[key] = null);
+  const col = (i) => (i < 0 ? null : L.frameRows.map((r) => (r[i] == null ? null : +r[i])));
+  const t = L.frameRows.map((r) => +r[0]);
+  const a = col(ia), ok = col(ci(hand ? "ok" : "kok")), h = col(ci(hand ? "h" : "kh"));
+  const trig = t.map((_, i) => (ok && ok[i] != null ? ok[i] === ALL_OK[type] : !!(h && h[i])));
+  const blk = t.map((_, i) => (ok && ok[i] != null ? blockOf(type, ok[i]) : trig[i] ? PASS : null));
+  const sorted = a.filter((x) => x != null).sort((x, y) => x - y);
+  const f = { t, a, blk, trig, aMax: sorted[Math.floor(0.98 * (sorted.length - 1))], aMin: Math.min(0, sorted[0]) };
+  if (hand) Object.assign(f, { thr: col(ci("ln")), pk: col(ci("pk")), sp: col(ci("sp")), sh: col(ci("sh")) });
+  return (m[key] = f);
+}
+/** 第一個 t ≥ x 的索引 */
+function lowerIdx(t, x) {
+  let lo = 0, hi = t.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (t[mid] < x) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+/**
+ * 一下的過程在 log 上的時間範圍 [起, 迄]（ms）。k.t 是關鍵那一幀（strikeTracer：有響 = 觸發那一幀，
+ * 沒響 = 手的谷底／膝的最大下落），用軌跡裡同一幀的 dt 推回起點；沒有軌跡就以 k.t 為中心。
+ */
+function strikeSpan(k) {
+  const tr = k.tr, dt = tr && tr.dt;
+  if (!dt || !dt.length) return [k.t - (k.dur || 0) / 2, k.t + (k.dur || 0) / 2];
+  const a = k.type === "hand" ? tr.pf : tr.dy;
+  let key = (k.hit || k.reason === "off") && Array.isArray(tr.ok) ? tr.ok.findIndex((m) => m === ALL_OK[k.type]) : -1;
+  if (key < 0 && a) {
+    key = 0;
+    a.forEach((x, j) => { if (x != null && (a[key] == null || (k.type === "hand" ? x < a[key] : x > a[key]))) key = j; });
+  }
+  const t0 = k.t - dt[Math.max(0, key)];
+  return [t0, t0 + dt[dt.length - 1]];
+}
+/** 一個像素裡有好幾個卡點時，標最接近觸發的那個（觸發 > 清單後面的條件 > 前面的；沒資料最低） */
+const blockRank = (type, b) => (b == null ? -1 : b === PASS ? 99 : (type === "hand" ? HAND_BLOCK : KNEE_BLOCK).indexOf(b));
+
+/**
+ * 一個部位的時間軸（一張圖上下兩格，共用時間軸），畫法同單一下擊圖、拉長到整筆 log：
+ *   上格  手：逐幀 PF，每一段依那一幀的卡點上色＋逐幀判定線（提膝補償怎麼動，線就怎麼動）
+ *         膝：逐幀下落量依卡點上色＋windowDropHit（只在門檻調整時跳的階梯線：逐幀紀錄沒有膝的門檻）
+ *   下格  手：峰值手速曲線（淡 = 單幀手速）＋速度門檻
+ *         膝：每一下記的峰值下降速度（點）＋peakSpeedHit：逐幀紀錄沒有膝的速度
+ * 觸發那一幀畫綠色直線。一個像素擠超過一幀時（縮小看全程），每個像素只畫那幾幀的最高到最低。
+ * 每一下有一塊看不見的點選區（滑過看摘要、點一下看完整過程），點開的那一下底色反白。
+ * 沒有逐幀資料（App 0.4.29 以前）不畫，回傳提示。範圍 = strikeView（四個部位同步縮放、平移）。
  */
 function strikeChart(L, type, side) {
   const hand = type === "hand";
   const idx = L.strikes.map((k, i) => [k, i]).filter(([k]) => k.type === type && k.side === side);
   if (!idx.length) return "";
+  const fr = partFrames(L, type, side);
+  if (!fr) return `<p class="hint">沒有逐幀資料（App 0.4.29 以前的紀錄沒有），不畫時間軸。</p>`;
   const { W, H, PL, PR, MK, HA, GAP, HB } = SC;
   const v = getStrikeView(L), span = v.t1 - v.t0, tEnd = strikeFullRange(L)[1];
-  const X = (t) => PL + ((t - v.t0) / span) * (W - PL - PR);
+  const plotW = W - PL - PR;
+  const X = (t) => PL + ((t - v.t0) / span) * plotW;
   const inView = (t) => t >= v.t0 && t <= v.t1;
   const aTop = MK, aBot = MK + HA, bTop = aBot + GAP, bBot = bTop + HB;
-  // 上格的值與門檻
-  const yA = (k) => (hand ? k.trough : k.dy);
-  const slack = hand ? (med(idx.map(([k]) => (k.line != null && k.base != null ? k.line - k.base - (k.adj ?? 0) : null))) ?? 0.05) : 0;
-  const thrA = (o) => (hand ? (o?.base != null ? o.base + slack : null) : o?.dropHit ?? null);
-  const evA = [
-    ...L.adapts.map((a) => ({ t: a.t, v: thrA(a.thr?.[hand ? "hand" : "knee"]?.[side]) })),
-    ...idx.map(([k]) => ({ t: k.t, v: hand ? thrA(k) : k.dropHit })),
+  const vals = (arr) => (arr || []).filter((x) => x != null && isFinite(x));
+  // 這段時間的幀（前後多一幀，線才接到邊）
+  const i0 = Math.max(0, lowerIdx(fr.t, v.t0) - 1), i1 = Math.min(fr.t.length, lowerIdx(fr.t, v.t1) + 1);
+  const minmax = (i1 - i0) / plotW > 1;
+  // 上格範圍：整筆 log 固定（平移時不跳）；膝的門檻是每一下記的與門檻調整事件
+  const evA = hand ? [] : [
+    ...L.adapts.map((a) => ({ t: a.t, v: a.thr?.knee?.[side]?.dropHit ?? null })),
+    ...idx.map(([k]) => ({ t: k.t, v: k.dropHit })),
   ];
-  // 下格的值與門檻（膝的 peakSpeedHit 不在門檻調整事件裡，只有每一下記的）
-  const yB = (k) => (hand ? k.spPk : k.pk);
-  const evB = [
-    ...(hand ? L.adapts.map((a) => ({ t: a.t, v: a.thr?.hand?.[side]?.spHit ?? null })) : []),
-    ...idx.map(([k]) => ({ t: k.t, v: hand ? k.spHit : k.pkHit })),
-  ];
-  const vals = (arr) => arr.filter((x) => x != null && isFinite(x));
-  const aMax = Math.max(0.05, ...vals(idx.map(([k]) => yA(k))), ...vals(evA.map((e) => e.v)), ...vals(idx.map(([k]) => k.line))) * 1.1;
-  const aMin = Math.min(0, ...vals(idx.map(([k]) => yA(k))));
-  const bMax = Math.max(0.5, ...vals(idx.map(([k]) => yB(k))), ...vals(evB.map((e) => e.v))) * 1.1;
-  const YA = (x) => aTop + (1 - (x - aMin) / (aMax - aMin)) * HA;
-  const YB = (x) => bTop + (1 - x / bMax) * HB;
-  // 格線、刻度
+  // 範圍以門檻為準：最多到門檻的 3 倍（手舉高時 PF 到 1 以上、手速有尖峰，不封頂的話線附近會被壓扁），超出的貼在格子頂端
+  const capOf = (data, thr) => { const s = [...thr].sort((x, y) => x - y), m = s.length ? s[Math.floor(0.95 * (s.length - 1))] : 0; return (m > 0 ? Math.max(m * 1.5, Math.min(data, m * 3)) : Math.max(0.05, data)) * 1.08; };
+  const aMax = capOf(fr.aMax ?? 0, vals(hand ? fr.thr : evA.map((e) => e.v)));
+  const aMin = fr.aMin;
+  // 下格：手 = 逐幀峰值手速與門檻；膝 = 每一下的峰值速度與 peakSpeedHit
+  const evB = hand ? [
+    ...L.adapts.map((a) => ({ t: a.t, v: a.thr?.hand?.[side]?.spHit ?? null })),
+    ...idx.map(([k]) => ({ t: k.t, v: k.spHit })),
+  ] : idx.map(([k]) => ({ t: k.t, v: k.pkHit }));
+  const pkSorted = hand ? vals(fr.pk).sort((x, y) => x - y) : [];
+  const bMax = capOf(hand ? pkSorted[Math.floor(0.99 * (pkSorted.length - 1))] ?? 0 : Math.max(0, ...vals(idx.map(([k]) => k.pk))), [...(hand ? vals(fr.sh) : []), ...vals(evB.map((e) => e.v))]);
+  const YA = (x) => aTop + (1 - (Math.min(aMax, Math.max(aMin, x)) - aMin) / (aMax - aMin)) * HA;
+  const YB = (x) => bTop + (1 - Math.min(bMax, Math.max(0, x)) / bMax) * HB;
+  // 格線、刻度、縱軸標題
   let grid = "";
   const sa = niceStep((aMax - aMin) / 3);
   for (let y = Math.ceil(aMin / sa) * sa; y <= aMax; y += sa) grid += `<line x1="${PL}" x2="${W - PR}" y1="${YA(y)}" y2="${YA(y)}" stroke="var(--line)"/><text x="${PL - 6}" y="${YA(y) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+y.toFixed(3)}</text>`;
@@ -1447,33 +1508,72 @@ function strikeChart(L, type, side) {
   for (let y = 0; y <= bMax; y += sb) grid += `<line x1="${PL}" x2="${W - PR}" y1="${YB(y)}" y2="${YB(y)}" stroke="var(--line)"/><text x="${PL - 6}" y="${YB(y) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+y.toFixed(2)}</text>`;
   const tStep = niceStep(span / 1000 / 8);
   for (let s = Math.ceil(v.t0 / 1000 / tStep) * tStep; s <= v.t1 / 1000; s += tStep) grid += `<text x="${X(s * 1000)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">${+s.toFixed(2)}s</text>`;
-  // 每格左上角的讀法
-  const labA = hand ? "谷底 PF：點在藍線下 = 到線" : "下落量：點在藍線上 = 下落夠";
-  const labB = hand ? "峰值手速：點在藍線上 = 夠快" : "峰值下降速度：點在藍線上 = 夠快（下落達 strong 時不看）";
-  const labels = `<text x="${PL + 4}" y="${aTop + 11}" font-size="11" fill="var(--fg2)">${labA}</text><text x="${PL + 4}" y="${bTop + 11}" font-size="11" fill="var(--fg2)">${labB}</text>`;
-  // 門檻調整（兩格一起）
-  const adapts = L.adapts.filter((a) => a.t >= 0 && inView(a.t)).map((a) => {
-    const tip = esc(`<b>第 ${(a.t / 1000).toFixed(1)} 秒・${esc(a.source)}</b><br>${esc(a.text)}`);
-    return `<line x1="${X(a.t)}" x2="${X(a.t)}" y1="${aTop}" y2="${bBot}" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5"/><line x1="${X(a.t)}" x2="${X(a.t)}" y1="${aTop}" y2="${bBot}" stroke="transparent" stroke-width="8" data-tip="${tip}" style="cursor:help"/>`;
-  }).join("");
-  // 實際響的時間（hits）
-  const src = hand ? side : side + "K";
-  const marks = (L.hits || []).filter((h) => h.src === src && h.t != null && inView(h.t)).map((h) => {
-    const x = X(h.t);
-    return `<path d="M${(x - 5).toFixed(1)},2L${(x + 5).toFixed(1)},2L${x.toFixed(1)},11Z" fill="var(--fg)" data-tip="${esc(`第 ${(h.t / 1000).toFixed(2)} 秒・實際響了（hits）`)}"/>`;
-  }).join("");
-  // 提膝補償後實際比的線（短橫）
-  const ticks = hand ? idx.filter(([k]) => inView(k.t) && k.line != null && Math.abs(k.adj ?? 0) >= 0.005).map(([k]) => `<line x1="${(X(k.t) - 8).toFixed(1)}" x2="${(X(k.t) + 8).toFixed(1)}" y1="${YA(k.line).toFixed(1)}" y2="${YA(k.line).toFixed(1)}" stroke="var(--s1)" stroke-width="2.5"/>`).join("") : "";
+  const vLab = (txt, y0, y1) => `<text x="12" y="${(y0 + y1) / 2}" text-anchor="middle" font-size="11" fill="var(--fg2)" transform="rotate(-90 12 ${(y0 + y1) / 2})">${txt}</text>`;
+  const labels = vLab(hand ? "PF" : "下落量", aTop, aBot) + vLab(hand ? "峰值手速" : "峰值速度", bTop, bBot);
+
+  // 逐幀的線（門檻、速度）：一個像素擠好幾幀時每個像素取一個值（pick：那幾幀怎麼合成一個值）
+  const linePath = (arr, Y, pick = (xs) => xs[xs.length - 1]) => {
+    if (!arr) return "";
+    let d = "", pen = false, col = null, buf = [];
+    const flush = () => { if (!buf.length) return; d += `${pen ? "L" : "M"}${(minmax ? col + 0.5 : X(buf.t)).toFixed(1)},${Y(pick(buf)).toFixed(1)}`; pen = true; buf = []; };
+    for (let i = i0; i < i1; i++) {
+      if (arr[i] == null) { flush(); pen = false; continue; }
+      const c = Math.floor(X(fr.t[i]));
+      if (!minmax || c !== col) { flush(); col = c; buf.t = fr.t[i]; }
+      buf.push(arr[i]);
+    }
+    flush();
+    return d;
+  };
+  // 上格的值：依卡點上色（每一段 i−1 → i 用第 i 幀的顏色）；縮小時每個像素畫一條最低到最高
+  let curve = "";
+  const colOf = (b) => (b ? b.col : "var(--fg2)");
+  if (minmax) {
+    let col = null, lo = 0, hi = 0, best = null, prev = null;
+    const emit = () => { if (col != null) curve += `<rect x="${col}" y="${(YA(hi) - 1).toFixed(1)}" width="1.2" height="${Math.max(2, YA(lo) - YA(hi) + 2).toFixed(1)}" fill="${colOf(best)}"/>`; };
+    for (let i = i0; i < i1; i++) {
+      const y = fr.a[i];
+      if (y == null) { emit(); col = null; prev = null; continue; }
+      const c = Math.floor(X(fr.t[i]));
+      if (c !== col) { emit(); col = c; lo = hi = prev ?? y; best = fr.blk[i]; }
+      lo = Math.min(lo, y); hi = Math.max(hi, y);
+      if (blockRank(type, fr.blk[i]) > blockRank(type, best)) best = fr.blk[i];
+      prev = y;
+    }
+    emit();
+  } else {
+    for (let i = i0 + 1; i < i1; i++) {
+      if (fr.a[i] == null || fr.a[i - 1] == null) continue;
+      curve += `<line x1="${X(fr.t[i - 1]).toFixed(1)}" y1="${YA(fr.a[i - 1]).toFixed(1)}" x2="${X(fr.t[i]).toFixed(1)}" y2="${YA(fr.a[i]).toFixed(1)}" stroke="${colOf(fr.blk[i])}" stroke-width="2.6" stroke-linecap="round"/>`;
+    }
+    if ((i1 - i0) / plotW < 0.25) for (let i = i0; i < i1; i++) if (fr.a[i] != null) curve += `<circle cx="${X(fr.t[i]).toFixed(1)}" cy="${YA(fr.a[i]).toFixed(1)}" r="3" fill="${colOf(fr.blk[i])}" stroke="var(--surface)" stroke-width="1"/>`;
+  }
+  // 觸發那一幀
+  let trig = "";
+  for (let i = i0; i < i1; i++) if (fr.trig[i] && inView(fr.t[i])) trig += `<line x1="${X(fr.t[i]).toFixed(1)}" x2="${X(fr.t[i]).toFixed(1)}" y1="${aTop}" y2="${bBot}" stroke="var(--good)" stroke-opacity=".45"/>`;
+  // 門檻
+  const thrA = hand ? linePath(fr.thr, YA) : stepPath(evA, X, YA, tEnd);
+  const hasSh = hand && vals(fr.sh).length;
+  const thrB = hasSh ? linePath(fr.sh, YB) : stepPath(evB, X, YB, tEnd);
+  // 下格的值
+  const lower = hand
+    ? `<path d="${linePath(fr.sp, YB, (xs) => Math.max(...xs))}" fill="none" stroke="var(--fg2)" stroke-width="1" opacity=".35"/><path d="${linePath(fr.pk, YB, (xs) => Math.max(...xs))}" fill="none" stroke="var(--fg2)" stroke-width="1.8"/>`
+    : "";
   const shown = idx.filter(([k]) => inView(k.t));
-  const dotsA = shown.filter(([k]) => yA(k) != null).map(([k, i]) => strikeDot(k, i, X(k.t), YA(yA(k)))).join("");
-  const dotsB = shown.filter(([k]) => yB(k) != null).map(([k, i]) => strikeDot(k, i, X(k.t), YB(Math.min(bMax, yB(k))))).join("");
+  const kneeDots = hand ? "" : shown.filter(([k]) => k.pk != null).map(([k, i]) => strikeDot(k, i, X(k.t), YB(k.pk))).join("");
+  // 每一下的點選區（蓋住這一下的過程，至少 10px）；點開的那一下反白
+  const pick = shown.map(([k, i]) => {
+    const [s0, s1] = strikeSpan(k);
+    const w = Math.max(10, X(s1) - X(s0)), on = i === strikeOpen;
+    return `<rect x="${((X(s0) + X(s1)) / 2 - w / 2).toFixed(1)}" y="${aTop}" width="${w.toFixed(1)}" height="${bBot - aTop}" fill="${on ? "var(--fg)" : "transparent"}" fill-opacity="${on ? 0.1 : 0}" ${on ? 'stroke="var(--fg)" stroke-opacity=".5"' : ""} data-si="${i}" data-tip="${esc(strikeTip(k))}" style="cursor:pointer"/>`;
+  }).join("");
   const clip = `sclip-${type}${side}`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;cursor:grab" class="strikeSvg">
-    <defs><clipPath id="${clip}"><rect x="${PL - 6}" y="0" width="${W - PL - PR + 12}" height="${H}"/></clipPath></defs>
-    ${grid}${labels}<g clip-path="url(#${clip})">${adapts}${marks}
-    <path d="${stepPath(evA, X, YA, tEnd)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
-    <path d="${stepPath(evB, X, YB, tEnd)}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
-    ${ticks}${dotsA}${dotsB}</g></svg>`;
+    <defs><clipPath id="${clip}"><rect x="${PL - 6}" y="0" width="${plotW + 12}" height="${H}"/></clipPath></defs>
+    ${grid}${labels}<g clip-path="url(#${clip})">${trig}
+    <path d="${thrA}" fill="none" stroke="var(--s1)" stroke-width="1.8"/>
+    <path d="${thrB}" fill="none" stroke="var(--s1)" stroke-width="1.6" stroke-dasharray="5 3"/>
+    ${curve}${lower}${pick}${kneeDots}</g></svg>`;
 }
 
 function strikeChartsHtml(L) {
@@ -1484,74 +1584,12 @@ function strikeChartsHtml(L) {
 }
 
 /**
- * 所有下擊總覽（散佈圖）：一下一個點，圓 = 左、方 = 右。
- * 手：x = 谷底 PF − 判定線（≤ 0 = 打到線），y = 峰值手速 ÷ 速度門檻（≥ 1 = 夠快），綠底 = 兩項都過。
- * 膝：x = 下落 ÷ windowDropHit，y = 峰值下降速度 ÷ peakSpeedHit；綠底 = 下落夠且（速度夠或下落達 strong）。
- * 綠底裡還沒響 = 卡在冷卻、武裝（膝還有水平比、下降幀、遮罩），看點的顏色。
- */
-function strikeScatter(L, type) {
-  const hand = type === "hand";
-  const pts = L.strikes.map((k, i) => {
-    if (k.type !== type) return null;
-    const x = hand ? k.gap : (k.dropHit ? k.dy / k.dropHit : null);
-    const y = hand ? (k.spHit ? k.spPk / k.spHit : null) : (k.pkHit ? k.pk / k.pkHit : null);
-    return x == null || y == null || !isFinite(x) || !isFinite(y) ? null : { k, i, x, y };
-  }).filter(Boolean);
-  if (!pts.length) return "";
-  const W = 440, H = 300, PL = 44, PR = 12, PT = 12, PB = 40;
-  const q = (arr, p) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1)))]; };
-  // 範圍：涵蓋門檻線與 98% 的點；更外面的點貼在邊上、顏色變淡
-  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-  const xRef = hand ? 0 : 1;
-  let x0 = Math.min(xRef, q(xs, 0.01)), x1 = Math.max(xRef, q(xs, 0.99));
-  const strong = hand ? null : med(pts.map((p) => (p.k.dropHit ? p.k.dropStr / p.k.dropHit : null)));
-  if (strong != null) x1 = Math.max(x1, strong);
-  const pad = (x1 - x0) * 0.08 || 0.1;
-  x0 -= pad; x1 += pad;
-  const y0 = 0, y1 = Math.max(1.2, q(ys, 0.99)) * 1.08;
-  const X = (x) => PL + ((x - x0) / (x1 - x0)) * (W - PL - PR);
-  const Y = (y) => PT + (1 - (y - y0) / (y1 - y0)) * (H - PT - PB);
-  const zone = hand
-    ? `<rect x="${X(x0)}" y="${Y(y1)}" width="${X(0) - X(x0)}" height="${Y(1) - Y(y1)}" fill="var(--good)" fill-opacity=".1"/>`
-    : `<rect x="${X(1)}" y="${Y(y1)}" width="${X(x1) - X(1)}" height="${Y(1) - Y(y1)}" fill="var(--good)" fill-opacity=".1"/>${strong != null && strong < x1 ? `<rect x="${X(strong)}" y="${Y(1)}" width="${X(x1) - X(strong)}" height="${Y(y0) - Y(1)}" fill="var(--good)" fill-opacity=".1"/>` : ""}`;
-  let grid = "";
-  const xs1 = niceStep((x1 - x0) / 5);
-  for (let x = Math.ceil(x0 / xs1) * xs1; x <= x1; x += xs1) grid += `<line x1="${X(x)}" x2="${X(x)}" y1="${PT}" y2="${H - PB}" stroke="var(--line)"/><text x="${X(x)}" y="${H - PB + 14}" text-anchor="middle" font-size="11" fill="var(--muted)">${+x.toFixed(3)}</text>`;
-  const ys1 = niceStep((y1 - y0) / 5);
-  for (let y = 0; y <= y1; y += ys1) grid += `<line x1="${PL}" x2="${W - PR}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${PL - 6}" y="${Y(y) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${+y.toFixed(2)}</text>`;
-  const refs = `<line x1="${X(xRef)}" x2="${X(xRef)}" y1="${PT}" y2="${H - PB}" stroke="var(--fg2)" stroke-width="1.5"/><line x1="${PL}" x2="${W - PR}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--fg2)" stroke-width="1.5"/>`
-    + (strong != null && strong < x1 ? `<line x1="${X(strong)}" x2="${X(strong)}" y1="${Y(1)}" y2="${H - PB}" stroke="var(--fg2)" stroke-dasharray="4 3"/>` : "");
-  const xLab = hand ? "谷底 PF − 判定線（← 打到線｜沒到線 →）" : "下落 ÷ windowDropHit（虛線 = strong）";
-  const yLab = hand ? "峰值手速 ÷ 門檻" : "峰值速度 ÷ peakSpeedHit";
-  const dots = pts.map((p) => {
-    const out = p.x < x0 || p.x > x1 || p.y > y1;
-    const cx = X(Math.min(x1, Math.max(x0, p.x))), cy = Y(Math.min(y1, Math.max(y0, p.y)));
-    if (p.k.side !== "R") return strikeDot(p.k, p.i, cx, cy, out);
-    const on = p.i === strikeOpen, col = strikeColor(p.k), s = on ? 6 : 4;
-    const fill = p.k.off
-      ? `fill="var(--surface)" stroke="${col}" stroke-width="2"`
-      : `fill="${col}" fill-opacity="${out ? 0.4 : 0.85}" stroke="${on ? "var(--fg)" : "none"}" stroke-width="2"`;
-    return `<rect x="${(cx - s).toFixed(1)}" y="${(cy - s).toFixed(1)}" width="${2 * s}" height="${2 * s}" ${fill} data-si="${p.i}" data-tip="${esc(strikeTip(p.k))}" style="cursor:pointer"/>`;
-  }).join("");
-  return `<div><div class="hint" style="margin:6px 0 2px">${hand ? "手" : "膝"}・${pts.length} 下（圓 = 左、方 = 右；超出範圍的貼在邊上、顏色變淡）</div>
-    <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block">
-      ${zone}${grid}${refs}
-      <text x="${(PL + W - PR) / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--fg2)">${xLab}</text>
-      <text x="12" y="${(PT + H - PB) / 2}" text-anchor="middle" font-size="11" fill="var(--fg2)" transform="rotate(-90 12 ${(PT + H - PB) / 2})">${yLab}</text>
-      ${dots}
-    </svg></div>`;
-}
-function strikeScattersHtml(L) {
-  return `<div style="display:flex;flex-wrap:wrap;gap:16px">${strikeScatter(L, "hand")}${strikeScatter(L, "knee")}</div>`;
-}
-
-/**
  * 點開的那一下：完整過程。曲線（手 PF／膝 下落量）每一段依那一幀的卡點上色（App 0.7.2 起），
  * 下方一條卡點色條、可展開逐幀數值表（每個條件 ✓／✗）。
  */
 function strikeDetail(L) {
   const k = L.strikes[strikeOpen];
-  if (!k || !k.tr || !k.tr.dt || !k.tr.dt.length) return `<p class="hint">點上面任一個點（散佈圖或時間軸），這裡會畫出那一下的完整過程。</p>`;
+  if (!k || !k.tr || !k.tr.dt || !k.tr.dt.length) return `<p class="hint">點上面時間軸任一個點，這裡會畫出那一下的完整過程。</p>`;
   const hand = k.type === "hand";
   // 上格：PF（膝：下落量）依卡點上色＋判定線；下格：速度與速度門檻（分開畫，免得速度曲線跟卡點顏色混在一起）
   const W = 900, H = 160, PL = 76, PR = 20, PT = 10, PB = 8, HB = 110, PTB = 8, PBB = 24;
@@ -1649,18 +1687,15 @@ function strikeSection(L) {
   return `<div id="strikeSec"><h3>打擊偵測與動態門檻</h3>
     <p class="hint">每一下往大腿打（手）或膝蓋明顯下落（膝）都記，不論有沒有響。用來看動態門檻（adaptiveMonitor 漂移後的 PF_HIT、膝蓋 windowDropHit…）跟實際動作差多少。${hasKnee ? "" : "這筆 log 沒有膝蓋紀錄（App 0.7.3 以前，膝蓋觸發關著時不記）。"}</p>
     ${L.strikes.length ? `<div class="scroll"><table><thead><tr><th>部位</th><th class="r">下擊<div class="th-sub">下</div></th><th class="r">有響<div class="th-sub">觸發關閉 = 開著會響</div></th><th class="r">沒響</th><th class="r">響率</th><th>沒響的原因<div class="th-sub">次數</div></th><th class="r">有響的谷底<div class="th-sub">手 PF／膝 下落，中位數</div></th><th class="r">沒響的谷底<div class="th-sub">中位數</div></th><th class="r">判定線<div class="th-sub">中位數</div></th><th class="r">峰值速度／門檻<div class="th-sub">有響的中位數</div></th></tr></thead><tbody>${strikeRows(L)}</tbody></table></div>
-    <h3 style="font-size:14px">所有下擊總覽</h3>
-    <p class="hint">一下一個點，顏色 = 沒響卡在哪（綠 = 有響）。綠底區 = 「到線」和「速度」兩項都過；在綠底裡還沒響的，是卡在冷卻、武裝${hasKnee ? "（膝還有水平比、下降幀、手擊遮罩）" : ""}。點一下看那一下的過程。</p>
+    <h3 style="font-size:14px">各部位時間軸</h3>
+    <p class="hint">畫法同下面的單一下擊圖，拉長到整筆 log（逐幀紀錄）。上格：手的 PF 要在藍線下、膝的下落量要在藍線上；下格：速度要在藍虛線上。曲線每一段的顏色 = 那一幀卡在哪（綠 = 全部達標），手舉起來時一律是「沒到線」。縮小看全程時，一個像素只畫那幾幀的最高到最低。滑過看那一下的摘要，點一下看完整過程。</p>
     <div class="legend">${hasKnee ? "手：" : ""}${blockLegend("hand", false)}</div>
     ${hasKnee ? `<div class="legend" style="margin-top:4px">膝：${blockLegend("knee", hasOff)}</div>` : ""}
-    <div id="strikeScatter">${strikeScattersHtml(L)}</div>
-    <h3 style="font-size:14px">各部位時間軸</h3>
-    <p class="hint">每個部位上下兩格：上格看「到線」（手：谷底 PF 要在藍線下；膝：下落量要在藍線上），下格看「速度」（峰值速度要在藍線上）。同一下在上下格各一個點、顏色同上。兩格都過還沒響，是卡在冷卻或武裝（看點的顏色）。</p>
-    <div class="legend">
-      <span><svg width="18" height="10"><path d="M0,8H8V2H18" fill="none" stroke="var(--s1)" stroke-width="2"/></svg>門檻（只在門檻調整時跳）：手的判定線 = PF_HIT ＋ 寬容量</span>
-      <span><svg width="18" height="10"><line x1="3" y1="5" x2="15" y2="5" stroke="var(--s1)" stroke-width="2.5"/></svg>短橫 = 這一下含提膝補償後實際比的線</span>
-      <span><svg width="18" height="10"><line x1="9" y1="0" x2="9" y2="10" stroke="var(--warn)" stroke-dasharray="3 3" stroke-width="1.5"/></svg>門檻調整（滑過看內容）</span>
-      <span><svg width="12" height="10"><path d="M1,1L11,1L6,9Z" fill="var(--fg)"/></svg>實際響的時間（hits）</span>
+    <div class="legend" style="margin-top:4px">
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="2"/></svg>當下的判定線：手 = PF_HIT ＋ 寬容量 ＋ 提膝補償（逐幀）；膝 = windowDropHit</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--s1)" stroke-width="1.6" stroke-dasharray="5 3"/></svg>速度門檻</span>
+      <span><svg width="18" height="10"><line x1="0" y1="5" x2="18" y2="5" stroke="var(--fg2)" stroke-width="2"/></svg>手：峰值手速（淡 = 單幀手速）；膝：每一下的峰值下降速度（點）</span>
+      <span><svg width="10" height="10"><line x1="5" y1="0" x2="5" y2="10" stroke="var(--good)" stroke-width="1.5"/></svg>觸發那一幀</span>
     </div>
     <div class="spTools" id="strikeZoom" style="margin-top:6px"><button type="button" data-z="in" title="放大">＋</button><button type="button" data-z="out" title="縮小">－</button><button type="button" data-z="reset">重設</button><span class="hint">Ctrl＋滾輪縮放・拖曳平移・雙擊重設（四個部位一起動）</span></div>
     <div id="strikeCharts">${strikeChartsHtml(L)}</div>
@@ -1669,7 +1704,7 @@ function strikeSection(L) {
     ${L.adapts.length ? `<h3 style="font-size:14px">門檻調整紀錄</h3><div class="scroll"><table><thead><tr><th class="r">時間<div class="th-sub">秒，相對 log 開始</div></th><th>來源</th><th>內容</th><th>調整後的門檻</th></tr></thead><tbody>${adaptRows}</tbody></table></div>` : ""}</div>`;
 }
 
-/** 時間軸縮放／平移（四個部位同步）；點任一個點（散佈圖或時間軸）畫那一下的完整過程 */
+/** 時間軸縮放／平移（四個部位同步）；點任一個點畫那一下的完整過程 */
 function bindStrikes(L) {
   const sec = $("strikeSec"), box = $("strikeCharts");
   if (!sec || !box) return;
@@ -1739,8 +1774,6 @@ function bindStrikes(L) {
     if (!c) return;
     strikeOpen = +c.dataset.si;
     redrawCharts();
-    $("strikeScatter").innerHTML = strikeScattersHtml(L);
-    bindTips($("strikeScatter"));
     $("strikeDetail").innerHTML = strikeDetail(L);
     bindTips($("strikeDetail"));
   });

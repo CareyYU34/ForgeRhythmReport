@@ -82,6 +82,12 @@ td.r, th.r { text-align: right; }
 tbody tr.click { cursor: pointer; }
 tbody tr.click:hover { background: var(--band-a); }
 tbody tr.sel { background: var(--accent-soft); }
+/* log 列表：細項展開在點的那一列正下方。寬度固定成列表看得到的寬度（cqw），列表左右捲動時細項不跟著跑 */
+#logList { container-type: inline-size; }
+tr.click .chev { display: inline-block; width: 1em; color: var(--muted); }
+tr.click.sel .chev { transform: rotate(90deg); color: var(--accent); }
+tbody tr.detailRow > td { padding: 0; white-space: normal; border-bottom: 2px solid var(--accent); }
+#logDetail { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; padding: 16px 12px; border-left: 3px solid var(--accent); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 tbody tr.grp td { border-bottom: none; }
 tbody tr.sub td { padding-top: 2px; }
 tbody tr.sub td:first-child { padding-left: 14px; }
@@ -193,10 +199,9 @@ pre { background: var(--band-a); padding: 10px 12px; border-radius: 6px; overflo
 
   <div id="pLog" class="panel" hidden>
     <section class="card">
-      <div class="card-head"><h2>log 列表</h2><span class="hint">一筆 log = 一次選人（進入第一階段就結束上一筆、開新的一筆）。點一列查看。</span><label class="hint"><input type="checkbox" id="showHidden"> 顯示已刪除的 log</label></div>
+      <div class="card-head"><h2>log 列表</h2><span class="hint">一筆 log = 一次選人（進入第一階段就結束上一筆、開新的一筆）。點一列展開細項；再點一次，或在細項裡連點兩下收合。</span><label class="hint"><input type="checkbox" id="showHidden"> 顯示已刪除的 log</label></div>
       <div id="logList" class="scroll"></div>
     </section>
-    <section class="card" id="logDetail"></section>
   </div>
 
   <details>
@@ -742,21 +747,38 @@ const listedLogs = () => ($("showHidden").checked ? [...LOGS, ...HIDDEN_LOGS].so
 function renderLogList() {
   const tol = tolOf();
   const list = listedLogs();
-  if (!selected || !list.find((L) => L.id === selected)) selected = (list.find((L) => L.confirmed) || list[0] || {}).id;
+  if (!list.some((L) => L.id === selected)) selected = null; // null = 全部收合
+  if (!list.length) { $("logList").innerHTML = `<p class="hint">沒有 log</p>`; return; }
   $("logList").innerHTML = `<table><thead><tr>${SNAPS_ENABLED ? '<th class="r">截圖<div class="th-sub">張</div></th>' : ""}<th>開始<div class="th-sub">月/日 時:分</div></th><th>log<div class="th-sub">編號末 12 碼</div></th><th class="r">時長<div class="th-sub">秒</div></th><th class="r">打擊<div class="th-sub">擊</div></th><th>功能<div class="th-sub">依出現順序</div></th><th>狀態</th><th class="r">重合度<div class="th-sub">%，確認後</div></th><th class="r">手速中位數<div class="th-sub">擊／分</div></th><th>結束原因</th></tr></thead><tbody>
-    ${list.map((L) => { const a = analyze(L, tol); const r = rate(a.pairs.filter((p) => !p.pre)); return `<tr class="click ${L.id === selected ? "sel" : ""}${L.hidden ? " hiddenLog" : ""}" data-id="${esc(L.id)}" tabindex="0">
+    ${list.map((L) => { const a = analyze(L, tol); const r = rate(a.pairs.filter((p) => !p.pre)); return `<tr class="click ${L.id === selected ? "sel" : ""}${L.hidden ? " hiddenLog" : ""}" data-id="${esc(L.id)}" tabindex="0" aria-expanded="${L.id === selected}">
       ${SNAPS_ENABLED ? `<td class="r num">${L.snaps.length || '<span class="hint">—</span>'}</td>` : ""}
-      <td class="num">${fmtTime(L.start)}</td><td class="mono" style="color:var(--fg2)">${esc(L.id.slice(-12))}</td>
+      <td class="num"><span class="chev" aria-hidden="true">▸</span>${fmtTime(L.start)}</td><td class="mono" style="color:var(--fg2)">${esc(L.id.slice(-12))}</td>
       <td class="r num">${(L.dur / 1000).toFixed(0)}</td><td class="r num">${L.hits.length}</td><td>${modeNames(L).map((n) => esc(n)).join("<br>")}</td>
       <td>${L.hidden ? '<span class="tag">已刪除</span>' : L.confirmed ? '<span class="tag ok">已確認</span>' : '<span class="tag no">未確認</span>'}</td>
-      <td class="r num">${pct(r)}</td><td class="r num">${fmtSpeed(L)}</td><td>${esc(REASON[L.endReason] || L.endReason)}</td></tr>`; }).join("")}
+      <td class="r num">${pct(r)}</td><td class="r num">${fmtSpeed(L)}</td><td>${esc(REASON[L.endReason] || L.endReason)}</td></tr>${L.id === selected ? `<tr class="detailRow"><td colspan="${SNAPS_ENABLED ? 10 : 9}"><div id="logDetail"></div></td></tr>` : ""}`; }).join("")}
     </tbody></table>`;
   $("logList").querySelectorAll("tr.click").forEach((tr) => {
-    const go = () => { selected = tr.dataset.id; renderLogList(); };
-    tr.addEventListener("click", go);
+    const go = () => toggleLog(tr.dataset.id);
+    tr.addEventListener("click", () => { if (!justToggled()) go(); });
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
   renderDetail();
+}
+const logRow = (id) => [...$("logList").querySelectorAll("tr.click")].find((tr) => tr.dataset.id === id);
+/** 剛展開／收合完：連點的第二下不算（否則一開就關、一關又開，或版面移動後點到別列） */
+let toggledAt = -Infinity;
+const justToggled = () => performance.now() - toggledAt < 400;
+/** 展開／收合一筆（一次只展開一筆：細項裡的元件用固定 id） */
+function toggleLog(id) {
+  const top = logRow(id).getBoundingClientRect().top;
+  selected = selected === id ? null : id;
+  hideTip();
+  renderLogList();
+  // 上面原本展開的那筆收起來後，點的這一列要留在畫面上同一個位置；從細項底部收合時列在畫面外，拉回上緣
+  const tr = logRow(id);
+  window.scrollBy(0, tr.getBoundingClientRect().top - Math.max(top, 8));
+  tr.focus({ preventScroll: true });
+  toggledAt = performance.now(); // 畫完才起算：大筆的 log 要畫一陣子
 }
 
 // ───────────── 譜面（每格的音、位置） ─────────────
@@ -1165,7 +1187,7 @@ function scoreSvg(L, a, z) {
 function renderDetail() {
   const L = listedLogs().find((x) => x.id === selected);
   const el = $("logDetail");
-  if (!L) { el.innerHTML = `<p class="hint">沒有 log</p>`; return; }
+  if (!L || !el) return; // 全部收合
   const tol = tolOf();
   const a = analyze(L, tol);
   const H = L.hits, P = a.pairs;
@@ -1241,7 +1263,8 @@ function renderDetail() {
     <p class="hint">最上排色條 = 功能（節奏循環／對應打法／歌曲）。粗直線是換段，細直線是小節線。歌曲的音符照這一擊實際響的音畫；對應打法照打到的音色畫。可左右捲動。</p>
     <h3>段落明細</h3>
     <div class="scroll"><table><thead><tr><th>功能</th><th>段落</th><th class="r">第幾擊<div class="th-sub">這筆 log 的第幾擊</div></th><th class="r">打擊數<div class="th-sub">擊，不含確認前</div></th><th class="r">重合度<div class="th-sub">%</div></th><th class="r">偏早<div class="th-sub">%</div></th><th class="r">偏晚<div class="th-sub">%</div></th></tr></thead><tbody>${segRows}</tbody></table></div>`}`}
-    ${SHOW_STRIKE_SECTION ? strikeSection(L) : ""}`;
+    ${SHOW_STRIKE_SECTION ? strikeSection(L) : ""}
+    <div><button type="button" id="btnFold">收合這筆 log</button></div>`;
   bindTips(el);
   bindStrikes(L);
   if ($("snapStrip")) $("snapStrip").onclick = (e) => { const b = e.target.closest(".snap"); if (b) openLightbox(L.snaps[+b.dataset.i]); };
@@ -1788,7 +1811,15 @@ function bindTips(root) {
 }
 
 // ───────────── 事件 ─────────────
-$("logDetail").addEventListener("click", (e) => {
+// 細項裡連點兩下 = 收合。按鈕、勾選框照常連按；手速圖與打擊時間軸的雙擊是「重設縮放」，不收合
+$("logList").addEventListener("dblclick", (e) => {
+  if (justToggled() || !e.target.closest("#logDetail")) return;
+  if (e.target.closest("button, input, label, a, #logSpeed svg, #strikeCharts svg")) return;
+  getSelection().removeAllRanges(); // 連點會選到字
+  toggleLog(selected);
+});
+$("logList").addEventListener("click", (e) => {
+  if (e.target.id === "btnFold") { toggleLog(selected); return; }
   if (e.target.id !== "btnHide") return;
   const L = [...LOGS, ...HIDDEN_LOGS].find((x) => x.id === selected);
   if (!L) return;
